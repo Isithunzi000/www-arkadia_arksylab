@@ -25,6 +25,7 @@ REQUIRED = [
     "engine.js",
     "state.js",
     "send.js",
+    "receive.js",
     "THIRD-PARTY-NOTICES.md",
 ]
 FIXED_DATE = (1980, 1, 1, 0, 0, 0)
