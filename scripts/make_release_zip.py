@@ -30,6 +30,7 @@ REQUIRED = [
     "commands.js",
     "widthController.js",
     "dialectAuto.js",
+    "colorsPopup.js",
     "THIRD-PARTY-NOTICES.md",
 ]
 FIXED_DATE = (1980, 1, 1, 0, 0, 0)
