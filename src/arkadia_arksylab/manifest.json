@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "arkadia_arksylab",
   "version": "1.0.0",
-  "description": "Sylabowa steganografia wiadomosci w Arkadii (dialekt Arkadii, szyfrowanie opcjonalne). Serwer gry widzi tylko sylaby po komendzie nosnej.",
+  "description": "Sylabowy kamuflaż mowy w oficjalnym kliencie WWW: tryb otwarty i z hasłem (alias /arksylab pomoc)",
   "browser_specific_settings": {
     "gecko": {
       "id": "arkadia_arksylab@isithunzi000",

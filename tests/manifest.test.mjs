@@ -34,7 +34,7 @@ test('manifest: MV3, wersja 1.0.0, blok gecko dla Firefox i Pages', () => {
   assert.equal(manifest.version, '1.0.0');
   assert.equal(typeof manifest.name, 'string');
   assert.ok(manifest.name.length > 0);
-  assert.equal(typeof manifest.description, 'string');
+  assert.equal(manifest.description, 'Sylabowy kamuflaż mowy w oficjalnym kliencie WWW: tryb otwarty i z hasłem (alias /arksylab pomoc)');
   const gecko = manifest.browser_specific_settings?.gecko;
   assert.ok(gecko, 'brak browser_specific_settings.gecko');
   assert.equal(gecko.id, 'arkadia_arksylab@isithunzi000');
