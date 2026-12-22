@@ -31,6 +31,7 @@ REQUIRED = [
     "widthController.js",
     "dialectAuto.js",
     "colorsPopup.js",
+    "arksylab_main.js",
     "THIRD-PARTY-NOTICES.md",
 ]
 FIXED_DATE = (1980, 1, 1, 0, 0, 0)

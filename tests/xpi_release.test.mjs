@@ -36,6 +36,7 @@ test('release: make_release_zip tworzy tylko deterministyczny zip (bez .xpi) z r
     `${PKG}/arksylab_loader.js`,
     `${PKG}/engine.js`,
     `${PKG}/colorsPopup.js`,
+    `${PKG}/arksylab_main.js`,
     `${PKG}/THIRD-PARTY-NOTICES.md`,
     `${PKG}/vendor/index.js`,
     `${PKG}/vendor/profile/arkadia.js`,
