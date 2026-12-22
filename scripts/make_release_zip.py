@@ -28,6 +28,7 @@ REQUIRED = [
     "receive.js",
     "odmianaCache.js",
     "commands.js",
+    "widthController.js",
     "THIRD-PARTY-NOTICES.md",
 ]
 FIXED_DATE = (1980, 1, 1, 0, 0, 0)
