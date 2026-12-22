@@ -44,7 +44,7 @@ test('shim: naglowek wersji i daty zgodny z EXT_VERSION i EXT_DATE, idempotentny
   assert.ok(ver && dt, 'brak EXT_VERSION lub EXT_DATE');
   assert.equal(ver[1], m[1]);
   assert.equal(dt[1], m[2]);
-  assert.equal(ver[1], '1.0.0');
+  assert.equal(ver[1], '1.0.1');
 
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { runScripts: 'outside-only', url: 'https://arkadia.rpg.pl/' });
   const { window } = dom;
