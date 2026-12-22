@@ -24,6 +24,7 @@ REQUIRED = [
     "arksylab_shim.js",
     "engine.js",
     "state.js",
+    "send.js",
     "THIRD-PARTY-NOTICES.md",
 ]
 FIXED_DATE = (1980, 1, 1, 0, 0, 0)
