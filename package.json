@@ -1,0 +1,14 @@
+{
+  "name": "www-arkadia_arksylab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "vendor:check": "python3 scripts/vendor_library.py --verify-only --dest src/arkadia_arksylab",
+    "lint:hygiene": "node scripts/check_hygiene.mjs ."
+  },
+  "devDependencies": {
+    "jsdom": "31.3.0"
+  }
+}

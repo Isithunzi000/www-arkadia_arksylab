@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "library": {
+    "name": "arksylab-js",
+    "repo": "Isithunzi000/arksylab-js",
+    "tag": "v1.1.2",
+    "commit": "a555a07da85e37c78e2a44d47da03f8906f19baa",
+    "tagObject": "619bdc45bcfcf4da41f1acc30d8a435989c2af55",
+    "tarball": "https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.1.2",
+    "tarballSha256": "b245f70b37094dbc1efdf261b51f9f7f3c48cdcbbfc00411aeda5330db0528ef"
+  },
+  "files": {
+    "vendor/commands.js": {
+      "source": "packages/arksylab-js/src/commands.js",
+      "package": "arksylab-js",
+      "sha256": "6f8214b34caa51f481cb172239e3f78973071e9382ac2ce4dbfc5eccfb20db3b"
+    },
+    "vendor/crypto.js": {
+      "source": "packages/arksylab-js/src/crypto.js",
+      "package": "arksylab-js",
+      "sha256": "63835c291d55b714ea065d33bd18f7e4ce4e2f2586961ba45833ff2e1283fad6"
+    },
+    "vendor/detect.js": {
+      "source": "packages/arksylab-js/src/detect.js",
+      "package": "arksylab-js",
+      "sha256": "d76c71e71ef7329a3ceb9f34a053dea69e154caeab2ce967b78fc268993ce7ad"
+    },
+    "vendor/dialects-data.js": {
+      "source": "packages/arksylab-js/src/dialects-data.js",
+      "package": "arksylab-js",
+      "sha256": "6dd01af2c177a0bfa0f250fed356a7babf698e04ecfe704d446a96e73dc9f2cc"
+    },
+    "vendor/frame.js": {
+      "source": "packages/arksylab-js/src/frame.js",
+      "package": "arksylab-js",
+      "sha256": "759a26a0def8e38cfa36292d58485b189a908b4ba72b70b7b4730ce991bb278d"
+    },
+    "vendor/index.js": {
+      "source": "packages/arksylab-js/src/index.js",
+      "package": "arksylab-js",
+      "sha256": "63cbb1697ffcfebe60198bfc67e9f9dd689208a7ff2fa307ca12e09c74959caa"
+    },
+    "vendor/messages.js": {
+      "source": "packages/arksylab-js/src/messages.js",
+      "package": "arksylab-js",
+      "sha256": "605e4c993984853cc88626e0660d65ddf02bb6f5af0be43908f79cdbc0e2a6b7"
+    },
+    "vendor/sendcheck.js": {
+      "source": "packages/arksylab-js/src/sendcheck.js",
+      "package": "arksylab-js",
+      "sha256": "27d9ed4bb2dc99c531bd40d3c873491cd4bfea9dcd50540f0a5a335152aa9478"
+    },
+    "vendor/syllables.js": {
+      "source": "packages/arksylab-js/src/syllables.js",
+      "package": "arksylab-js",
+      "sha256": "f4251be8ca98cba42cfe147e0d754b53d9b528c2e9c3ea464357b3639c01556a"
+    },
+    "vendor/width.js": {
+      "source": "packages/arksylab-js/src/width.js",
+      "package": "arksylab-js",
+      "sha256": "13236ea4f528361f673cc8065d8051f40a3a305490d0b23faa52e7c6d21a7047"
+    },
+    "vendor/profile/arkadia.js": {
+      "source": "packages/arksylab-js/src/profile/arkadia.js",
+      "package": "arksylab-js",
+      "sha256": "4883b38a18c9b28b027a9be795659dbf38e17ef64218a1846bcc3ac1ce5c15b6"
+    },
+    "vendor/profile/generic.js": {
+      "source": "packages/arksylab-js/src/profile/generic.js",
+      "package": "arksylab-js",
+      "sha256": "6bd17b728ee39cdc4996f3a6424df157cc81a419de94e0db98c23364be2e7492"
+    }
+  }
+}
