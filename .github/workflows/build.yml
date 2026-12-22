@@ -1,0 +1,150 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "releases/*.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          VERSION=$(node --input-type=module -e '
+            import fs from "node:fs";
+            const v = f => { const m = f.match(/^arkadia_arksylab_(\d+)_(\d+)_(\d+)\.zip$/); return m && m.slice(1).map(Number); };
+            const zips = fs.existsSync("releases") ? fs.readdirSync("releases").filter(f => v(f)) : [];
+            if (!zips.length) { console.error("BLAD: brak zipow z wersja w releases/"); process.exit(1); }
+            zips.sort((a, b) => { const pa = v(a), pb = v(b); for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pb[i] - pa[i]; return 0; });
+            console.log(v(zips[0]).join("."));
+          ')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  sign:
+    needs: meta
+    uses: Isithunzi000/arkadia-package-publish/.github/workflows/firefox-sign.yml@main
+    with:
+      pkg: arkadia_arksylab
+      version: ${{ needs.meta.outputs.version }}
+      pages_base: https://isithunzi000.github.io/www-arkadia_arksylab
+    secrets:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+
+  build:
+    needs: [meta, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-xpi
+          path: .
+      - name: Build
+        run: node scripts/build.js signed.xpi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  sync-xpi:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wersja z najnowszego zipa (jak job meta)
+        id: v
+        run: |
+          VERSION=$(node --input-type=module -e '
+            import fs from "node:fs";
+            const v = f => { const m = f.match(/^arkadia_arksylab_(\d+)_(\d+)_(\d+)\.zip$/); return m && m.slice(1).map(Number); };
+            const zips = fs.readdirSync("releases").filter(f => v(f));
+            zips.sort((a, b) => { const pa = v(a), pb = v(b); for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pb[i] - pa[i]; return 0; });
+            console.log(v(zips[0]).join("."));
+          ')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "us=${VERSION//./_}" >> "$GITHUB_OUTPUT"
+
+      - name: Pobierz podpisany XPI z Pages i zweryfikuj sha256 wzgledem updates.json
+        run: |
+          set -euo pipefail
+          BASE="https://isithunzi000.github.io/www-arkadia_arksylab"
+          XPI="arkadia_arksylab_${{ steps.v.outputs.us }}.xpi"
+          echo "XPI=$XPI" >> "$GITHUB_ENV"
+          HASH=""
+          EXPECTED=""
+          for attempt in 1 2 3 4 5 6; do
+            if curl -sfL --retry 3 --retry-all-errors --max-time 60 -o /tmp/pages.xpi \
+                 "$BASE/$XPI?cb=${GITHUB_RUN_ID}_$attempt"; then
+              HASH=$(sha256sum /tmp/pages.xpi | cut -d' ' -f1)
+              curl -sfL --retry 3 --retry-all-errors --max-time 60 \
+                "$BASE/updates.json?cb=${GITHUB_RUN_ID}_$attempt" -o /tmp/updates.json
+              EXPECTED=$(VERSION="${{ steps.v.outputs.version }}" node --input-type=module -e '
+                import fs from "node:fs";
+                const u = JSON.parse(fs.readFileSync("/tmp/updates.json", "utf8"));
+                const id = Object.keys(u.addons)[0];
+                const upd = (u.addons[id].updates || []).find(x => x.version === process.env.VERSION);
+                if (!upd) { console.error("BLAD: brak wersji " + process.env.VERSION + " w updates.json"); process.exit(1); }
+                console.log((upd.update_hash || "").replace(/^sha256:/, ""));
+              ')
+              if [ "$HASH" = "$EXPECTED" ]; then
+                echo "XPI zweryfikowany wzgledem updates.json: sha256=$HASH"
+                break
+              fi
+              echo "Proba $attempt/6: sha256 XPI ($HASH) != updates.json ($EXPECTED) — CDN cache, odczekuje 20s"
+            else
+              echo "Proba $attempt/6: brak XPI na Pages, odczekuje 20s"
+            fi
+            sleep 20
+          done
+          test -n "${HASH:-}" || { echo "BLAD: nie pobrano XPI z Pages"; exit 1; }
+          test -n "${EXPECTED:-}" || { echo "BLAD: brak wpisu w updates.json"; exit 1; }
+          test "$HASH" = "$EXPECTED" || { echo "BLAD: sha256 XPI niezgodny z updates.json"; exit 1; }
+          rm -f releases/*.xpi
+          cp /tmp/pages.xpi "releases/$XPI"
+
+      - name: Commit podpisanego XPI (idempotentny)
+        run: |
+          if [ -z "$(git status --porcelain -- releases/)" ]; then
+            echo "releases/ bez zmian — nic do commita"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/
+          git commit -m "chore(releases): sync podpisanego XPI $XPI z AMO/Pages"
+          git push
