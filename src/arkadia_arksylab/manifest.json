@@ -6,7 +6,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "arkadia_arksylab@isithunzi000",
-      "strict_min_version": "128.0",
+      "strict_min_version": "142.0",
       "update_url": "https://isithunzi000.github.io/www-arkadia_arksylab/updates.json",
       "data_collection_permissions": {
         "required": [
