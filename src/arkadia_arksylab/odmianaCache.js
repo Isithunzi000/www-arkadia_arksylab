@@ -164,6 +164,9 @@ export function createOdmianaLearner(deps) {
     handleLine(text) {
       if (destroyed || active === null) return 'pass';
       const clean = typeof text === 'string' ? text.replace(/\r$/, '') : '';
+      // Serwer oddziela naglowek i przypadki liniami pustymi — w Dargoth nie trafialy do handleLine
+      // (trigger tylko na ODMIEN_TRIGGER_PATTERN). W www handleLine widzi kazda linie: puste nie przerywaja okna.
+      if (clean.trim() === '') return 'pass';
 
       if (active.phase === -1) {
         if (HEADER_RE.test(clean)) {
