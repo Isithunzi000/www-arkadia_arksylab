@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "arkadia_arksylab",
+  "version": "1.0.0",
+  "description": "Sylabowa steganografia wiadomosci w Arkadii (dialekt Arkadii, szyfrowanie opcjonalne). Serwer gry widzi tylko sylaby po komendzie nosnej.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "arkadia_arksylab@isithunzi000",
+      "strict_min_version": "128.0",
+      "update_url": "https://isithunzi000.github.io/www-arkadia_arksylab/updates.json",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ],
+        "optional": []
+      }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://arkadia.rpg.pl/*"
+      ],
+      "js": [
+        "arksylab_loader.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://arkadia.rpg.pl/*"
+      ],
+      "js": [
+        "arksylab_shim.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": [
+    "https://arkadia.rpg.pl/*",
+    "https://isithunzi000.github.io/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "*.js",
+        "vendor/*.js",
+        "vendor/profile/*.js"
+      ],
+      "matches": [
+        "https://arkadia.rpg.pl/*"
+      ]
+    }
+  ]
+}
