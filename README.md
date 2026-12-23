@@ -77,7 +77,7 @@ Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otwierasz komendą `/arksylab kolory`. Poprawny kod `#rrggbb` zapisuje się od razu; jest podgląd.
 - **Podgląd echa (`echo`):** `off` (domyślnie) daje jedną linię odkodowaną. `echo on` daje dwie: surową z sylabami i pod nią odkodowaną. Niedekodowane linie są zawsze raz. Własne odbitki wymagają serwerowego `echo +` (ustawienie go nie zmienia).
 - **Szerokość ekranu:** inna niż 0 łamie sylaby i psuje odczyt. `auto` ustawia raz na sesję `opcje szerokosc 0`, zapisując poprzednią. `szerokosc reset` ją przywraca i wyłącza zarządzanie. Ręcznych zmian nie cofa, tylko ostrzega.
-- **Bez zapytań w tle i ukrywania:** wtyczka nigdy sama nie pyta gry o odmiany i nie chowa linii na ekranie — ani na lokacji, ani przy wysyłce. Jeśli sam wpiszesz ręcznie w grze `odmien` (np. dla długich słów rozpoznawanych spoza opisu z pokoju), zapamięta pełną tabelę w pamięci do odświeżenia strony. Twoje ręczne `odmien` widać w całości.
+- **Bez zapytań w tle i ukrywania:** wtyczka nigdy sama nie pyta gry o odmiany i nie chowa linii na ekranie — ani na lokacji, ani przy wysyłce. Jeśli sam wpiszesz ręcznie w grze `odmien` (np. dla długich słów rozpoznawanych spoza opisu z pokoju), zapamięta pełną tabelę w pamięci do odświeżenia strony lub zmiany postaci. Twoje ręczne `odmien` widać w całości.
 
 ## Ostrzeżenia
 
