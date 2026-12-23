@@ -214,7 +214,7 @@ test('shim montuje sie bez bledu, podwojne uruchomienie nie dubluje hookow, dzia
   const h = makeHost({ stubTimers: true });
   const s1 = loadShim(h);
   assert.ok(s1 && typeof s1.sendQuiet === 'function');
-  assert.equal(s1.version(), '1.0.4');
+  assert.equal(s1.version(), '1.0.5');
   const wrapped = h.window.Input.process_input;
   h.window.eval(shimSrc);
   assert.equal(h.window.Input.process_input, wrapped, 'drugi eval nie podmienia wrappera drugi raz');
@@ -532,7 +532,8 @@ test('update check: Chrome przy nowszej wersji pokazuje modal z czystym DOM i lo
   assert.ok(modal, 'modal aktualizacji istnieje');
   assert.equal(modal.textContent.includes('2.0.0'), true);
   const link = modal.querySelector('a');
-  assert.equal(link.getAttribute('href'), 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab_2_0_0.zip');
+  assert.equal(link.getAttribute('href'), 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip');
+  assert.equal(link.getAttribute('download'), 'arkadia_arksylab.zip');
   assert.ok(h.window.__arkadia_update_active__);
   const btn = [...modal.querySelectorAll('button')].find((b) => b.textContent === 'Później');
   btn.click();
@@ -638,5 +639,92 @@ test('ponowne wstrzykniecie po destroy zaklada swieze hooki i nie zostawia dupli
   assert.deepEqual(seen, ['as powiedz po reload']);
   assert.equal(h.wire.length, 0);
   s2.destroy();
+  h.dom.window.close();
+});
+
+test('update modal: klik Pobierz zapisuje blob zawsze jako arkadia_arksylab.zip mimo wersjonowanego data.zip', async () => {
+  const blobPayload = { fakeZip: true };
+  const zipRequests = [];
+  const fetchMock = (url, opts) => {
+    if (String(url).endsWith('index.json')) {
+      return Promise.resolve({ json: () => Promise.resolve({ version: '2.0.0', zip: 'arkadia_arksylab_2_0_0.zip' }) });
+    }
+    zipRequests.push({ url, opts });
+    return Promise.resolve({ ok: true, status: 200, blob: () => Promise.resolve(blobPayload) });
+  };
+  const h = makeHost({ stubTimers: true, fetchMock });
+  const blobUrlsCreated = [];
+  const blobUrlsRevoked = [];
+  h.window.URL.createObjectURL = (b) => {
+    assert.equal(b, blobPayload, 'do createObjectURL trafia pobrany blob');
+    blobUrlsCreated.push('blob:mock-sylab-1');
+    return 'blob:mock-sylab-1';
+  };
+  h.window.URL.revokeObjectURL = (u) => { blobUrlsRevoked.push(u); };
+
+  const aClicks = [];
+  h.window.HTMLAnchorElement.prototype.click = function () {
+    aClicks.push({ download: this.getAttribute('download'), href: this.getAttribute('href') });
+  };
+
+  const s = loadShim(h);
+  [...h.window.__timers.values()].find((t) => t.ms === 1000).fn();
+  await new Promise((r) => setTimeout(r, 10));
+  const doc = h.window.document;
+  const modal = doc.getElementById('arkadia-arksylab-update');
+  assert.ok(modal);
+  const link = modal.querySelector('a');
+  assert.equal(link.getAttribute('href'), 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip');
+  assert.equal(link.getAttribute('download'), 'arkadia_arksylab.zip');
+
+  const existingTimers = new Set(h.window.__timers.keys());
+  link.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 20));
+
+  assert.equal(zipRequests.length, 1, 'jedno pobranie zip');
+  assert.equal(zipRequests[0].url, 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip', 'staly adres plywajacy');
+  assert.equal(zipRequests[0].opts && zipRequests[0].opts.cache, 'no-store', 'bez cache przegladarki');
+  assert.deepEqual(aClicks, [{ download: 'arkadia_arksylab.zip', href: 'blob:mock-sylab-1' }],
+    'plik zapisywany jest wylacznie pod stala nazwa arkadia_arksylab.zip');
+  assert.equal(doc.querySelectorAll('a[href^="blob:"]').length, 0, 'tymczasowy link blob usuniety z DOM');
+  assert.equal(doc.querySelectorAll('#arkadia-arksylab-update a[download]').length, 1, 'zostaje tylko widoczny link modala');
+
+  const newTimers = [...h.window.__timers.entries()].filter(([id]) => !existingTimers.has(id)).map(([, t]) => t);
+  for (const t of newTimers.filter((t) => t.ms === 1000)) t.fn();
+  assert.deepEqual(blobUrlsRevoked, ['blob:mock-sylab-1'], 'URL blob zwolniony po zapisie');
+  for (const t of newTimers.filter((t) => t.ms === 300)) t.fn();
+  assert.equal(doc.getElementById('arkadia-arksylab-update'), null, 'modal zamkniety po pobraniu');
+  assert.equal(h.window.__arkadia_update_active__, false);
+  s.destroy();
+  h.dom.window.close();
+});
+
+test('update modal: blad HTTP pobierania (503) uzywa fallbacku na staly plywajacy URL i zamyka modal', async () => {
+  const zipRequests = [];
+  const fetchMock = (url) => {
+    if (String(url).endsWith('index.json')) {
+      return Promise.resolve({ json: () => Promise.resolve({ version: '2.0.0', zip: 'arkadia_arksylab_2_0_0.zip' }) });
+    }
+    zipRequests.push(url);
+    return Promise.resolve({ ok: false, status: 503, blob: () => Promise.resolve({}) });
+  };
+  const h = makeHost({ stubTimers: true, fetchMock });
+  const opened = [];
+  h.window.open = (url, target, features) => { opened.push({ url, target, features }); return null; };
+
+  const s = loadShim(h);
+  [...h.window.__timers.values()].find((t) => t.ms === 1000).fn();
+  await new Promise((r) => setTimeout(r, 10));
+  const link = h.window.document.querySelector('#arkadia-arksylab-update a');
+  link.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  await new Promise((r) => setTimeout(r, 20));
+
+  assert.deepEqual(zipRequests, ['https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip']);
+  assert.equal(opened.length, 1, 'fallback otwiera strone pobierania');
+  assert.equal(opened[0].url, 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip',
+    'fallback tez uzywa stalej nazwy arkadia_arksylab.zip, nigdy wersjonowanej');
+  assert.equal(h.window.document.getElementById('arkadia-arksylab-update'), null, 'modal zamkniety po fallbacku');
+  assert.equal(h.window.__arkadia_update_active__, false);
+  s.destroy();
   h.dom.window.close();
 });

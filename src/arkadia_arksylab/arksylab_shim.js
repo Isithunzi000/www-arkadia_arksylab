@@ -1,14 +1,15 @@
-// arkadia_arksylab v1.0.4 | 23-12-2026
+// arkadia_arksylab v1.0.5 | 23-12-2026
 (function () {
   'use strict';
 
-  var EXT_VERSION = '1.0.4';
+  var EXT_VERSION = '1.0.5';
   var EXT_DATE    = '23-12-2026';
 
   var win = window;
   if (win.__arksylab_shim_loaded__) return;
 
   var UPDATE_URL = 'https://isithunzi000.github.io/www-arkadia_arksylab/index.json';
+  var UPDATE_ZIP_URL = 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip';
   var Z_UPDATE = 99999;
   var UPDATE_MODAL_ID = 'arkadia-arksylab-update';
   var ANSI_RX = /\x1B\[[0-9;?]*[ -\/]*[@-~]/g;
@@ -551,12 +552,43 @@
     link.href = zipUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    link.setAttribute('download', 'arkadia_arksylab.zip');
     link.textContent = 'Pobierz';
     setStyles(link, {
       background: '#2a6496', color: '#fff', padding: '10px 28px', borderRadius: '4px',
       textDecoration: 'none', fontSize: '15px', cursor: 'pointer',
     });
-    link.addEventListener('click', function () { setTimeout(function () { dismiss(); }, 300); });
+    function fallbackOpenZip() {
+      try { if (typeof win.open === 'function') win.open(zipUrl, '_blank', 'noopener'); } catch (e7) { /* ignore */ }
+      dismiss();
+    }
+    link.addEventListener('click', function (e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      try {
+        win.fetch(zipUrl, { cache: 'no-store' })
+          .then(function (r) {
+            if (!r || r.ok === false || typeof r.blob !== 'function') throw new Error('http');
+            return r.blob();
+          })
+          .then(function (blob) {
+            if (destroyed) return;
+            if (!win.URL || typeof win.URL.createObjectURL !== 'function') throw new Error('no-blob-url');
+            var blobUrl = win.URL.createObjectURL(blob);
+            var a = doc.createElement('a');
+            a.href = blobUrl;
+            a.setAttribute('download', 'arkadia_arksylab.zip');
+            (doc.body || doc.documentElement).appendChild(a);
+            try { a.click(); } finally { if (a.parentNode) a.parentNode.removeChild(a); }
+            setTimeout(function () {
+              try { if (win.URL && typeof win.URL.revokeObjectURL === 'function') win.URL.revokeObjectURL(blobUrl); } catch (e3) { /* ignore */ }
+            }, 1000);
+            setTimeout(function () { dismiss(); }, 300);
+          })
+          .catch(fallbackOpenZip);
+      } catch (e8) {
+        fallbackOpenZip();
+      }
+    });
 
     var dismissBtn = doc.createElement('button');
     dismissBtn.type = 'button';
@@ -620,10 +652,7 @@
       .then(function (data) {
         if (destroyed) return;
         if (data && data.version && versionNewer(data.version, EXT_VERSION)) {
-          var zipName = typeof data.zip === 'string' && /^[a-zA-Z0-9_.-]+\.zip$/.test(data.zip)
-            ? data.zip
-            : 'arkadia_arksylab_' + String(data.version).replace(/\./g, '_') + '.zip';
-          showUpdateNotification(data.version, 'https://isithunzi000.github.io/www-arkadia_arksylab/' + zipName);
+          showUpdateNotification(data.version, UPDATE_ZIP_URL);
         }
       })
       .catch(function () {});
