@@ -305,3 +305,67 @@ test('handler reaguje na false z sendQuiet komunikatem bledu wysylki i nigdy nie
   throwingGet.deps.getOdmianaForms = () => { throw new Error('boom'); };
   assert.equal(createAsAshHandler(throwingGet.deps)('as szepnij szaremu tresc'), true);
 });
+
+test('rdzenie w www: wielowyrazowy odmieniony opis z desc dobierany synchronicznie na zimnym cache bez zapytan odmien', () => {
+  const objects = [
+    { num: 1, desc: 'Andrzej' },
+    { num: 2, desc: 'wielkouchy cichy elf' },
+    { num: 3, desc: 'stary karczmarz' },
+    { num: 4, desc: 'stary zbrojmistrz' },
+  ];
+  const { deps, sent } = makeDeps({ objects, getOdmianaForms: () => undefined });
+
+  const b = decideSend('szepnij wielkouchemu cichemu elfowi halo swiat', 'open', deps);
+  assert.equal(b.kind, 'game');
+  assert.equal(b.recipient, 'wielkouchemu cichemu elfowi');
+  assert.equal(b.text, 'halo swiat');
+
+  const c = decideSend('powiedz do wielkouchego cichego elfa halo', 'open', deps);
+  assert.equal(c.kind, 'game');
+  assert.equal(c.recipient, 'do wielkouchego cichego elfa');
+  assert.equal(c.text, 'halo');
+
+  const d = decideSend('ppowiedz wesolo do wielkouchego cichego elfa halo', 'open', deps);
+  assert.equal(d.kind, 'game');
+  assert.equal(d.adverb, 'wesolo');
+  assert.equal(d.recipient, 'do wielkouchego cichego elfa');
+
+  const spaced = decideSend('szepnij Wielkouchemu  cichemu Elfowi   halo swiat', 'open', deps);
+  assert.equal(spaced.recipient, 'Wielkouchemu  cichemu Elfowi');
+  assert.equal(spaced.text, 'halo swiat');
+
+  const twoStar = decideSend('szepnij staremu karczmarzowi halo', 'open', deps);
+  assert.equal(twoStar.recipient, 'staremu karczmarzowi');
+  assert.equal(twoStar.text, 'halo');
+  assert.equal(sent.length, 0, 'decideSend niczego nie wysyla na serwer');
+});
+
+test('rdzenie w www: warunek niepustej tresci, slowa funkcyjne, identyczne opisy i brak odczytu shortcut/avatar', () => {
+  const objects = [
+    { num: 1, desc: 'szary karczmarz' },
+    { num: 2, desc: 'szary karczmarz' },
+    { num: 3, desc: 'cichy elf z lasu', get shortcut() { throw new Error('shortcut nie moze byc czytane'); } },
+    { num: 900, desc: 'wlasna postac', avatar: true },
+  ];
+  const { deps } = makeDeps({ objects, getOdmianaForms: () => undefined });
+
+  const dup = decideSend('szepnij szaremu karczmarzowi halo', 'open', deps);
+  assert.equal(dup.recipient, 'szaremu karczmarzowi');
+  assert.equal(dup.text, 'halo');
+
+  const longN = decideSend('szepnij cichemu elfowi z lasu halo', 'open', deps);
+  assert.equal(longN.recipient, 'cichemu elfowi z lasu');
+  assert.equal(longN.text, 'halo');
+
+  const coldDeps = makeDeps({ objects: [{ num: 9, desc: 'wielkouchy cichy elf' }], getOdmianaForms: () => undefined }).deps;
+  for (const args of ['szepnij wielkouchy cichy elf', 'szepnij wielkouchemu']) {
+    const shortNoContent = decideSend(args, 'open', coldDeps);
+    assert.equal(shortNoContent.kind, 'refuse', args);
+    assert.equal(shortNoContent.message, TARGET_REFUSAL_MSG);
+  }
+
+  // www: tylko ob_<numer> jest jawny, @ nie jest rozwijane w stem match
+  const ob = decideSend('szepnij ob_2 wielkouchemu cichemu elfowi halo', 'open', deps);
+  assert.equal(ob.recipient, 'ob_2');
+  assert.equal(ob.text, 'wielkouchemu cichemu elfowi halo');
+});

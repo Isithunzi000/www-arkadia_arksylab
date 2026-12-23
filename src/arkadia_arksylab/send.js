@@ -60,6 +60,60 @@ function splitFirstToken(text) {
   return { first: m ? m[1] : t, after: m && m[2] ? m[2].trim() : '' };
 }
 
+function commonPrefixLen(a, b) {
+  const m = Math.min(a.length, b.length);
+  let i = 0;
+  while (i < m && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+  return i;
+}
+
+function wordsMatch(typed, base) {
+  const a = typed.toLowerCase();
+  const b = base.toLowerCase();
+  if (!a || !b) return false;
+  const m = Math.min(a.length, b.length);
+  const l = commonPrefixLen(a, b);
+  return a === b || (l === m && m >= 3) || (l >= 4 && m - l <= 3);
+}
+
+// Dopasowanie pozycja po pozycji do desc w pokoju wyznacza tylko liczbe wyrazow celu.
+// Na serwer idzie dokladny wycinek tekstu gracza; odczytuje wylacznie desc (bez shortcut).
+function matchTargetByStem(text, deps) {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const ends = [];
+  const words = [];
+  const rx = /\S+/g;
+  let match;
+  while ((match = rx.exec(trimmed)) !== null) {
+    ends.push(match.index + match[0].length);
+    words.push(match[0]);
+  }
+  let bestN = 0;
+  for (const o of listObjects(deps)) {
+    if (!o || typeof o.desc !== 'string') continue;
+    const desc = o.desc.trim();
+    if (!desc) continue;
+    const descWords = desc.split(/\s+/);
+    const n = descWords.length;
+    if (n === 0 || words.length <= n || n <= bestN) continue;
+    let ok = true;
+    for (let i = 0; i < n; i++) {
+      if (!wordsMatch(words[i], descWords[i])) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) bestN = n;
+  }
+  if (bestN === 0) return null;
+  const end = ends[bestN - 1];
+  const target = trimmed.slice(0, end);
+  const content = trimmed.slice(end).trim();
+  if (!content) return null;
+  return { target, content };
+}
+
 function pickTarget(text, preferCase, allowSingleWordFallback, deps) {
   const trimmed = text.trim();
   if (!trimmed) return { error: 'missing' };
@@ -87,6 +141,9 @@ function pickTarget(text, preferCase, allowSingleWordFallback, deps) {
     if (!content) return { error: 'missing' };
     return { target: trimmed.slice(0, best.len), content };
   }
+
+  const stem = matchTargetByStem(trimmed, deps);
+  if (stem) return stem;
 
   if (allowSingleWordFallback) {
     if (!after) return { error: 'missing' };

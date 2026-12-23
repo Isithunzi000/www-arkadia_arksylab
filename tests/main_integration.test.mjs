@@ -118,55 +118,76 @@ test('komendy /arksylab status, kolory okno Shadow DOM i kolory z komendy zmieni
   }
 });
 
-test('prefetch odmian chowa wlasne tabele i zasila wielowyrazowego szepnij, a Slucham? przechodzi', async () => {
+test('brak tla odmien: zdarzenia pokoju nie wysylaja zapytan, rdzenie dobieraja wielowyrazowy cel, a reczne odmien zostaje widoczne', async () => {
   const { h, handle } = await boot();
   try {
-    handle.prefetchRoomOdmiana();
-    assert.ok(h.wire.includes('odmien szary karczmarz\r\n'), 'zapytanie odmien poszlo cicho');
-    const before = h.window.document.getElementById('main_out').children.length;
+    assert.equal(handle.prefetchRoomOdmiana, undefined, 'brak metody prefetchu na instancji');
+    const wireStart = h.wire.length;
+    h.sendPackage('objects.data', { 111: { desc: 'szary karczmarz' } });
+    h.sendPackage('room.info', { map: { x: 1, y: 2 } });
+    h.sendPackage('objects.nums', [111, 900]);
+    h.typeInput('as szepnij szaremu karczmarzowi szept sylabami');
+    assert.ok(!h.wire.some(w => w.startsWith('odmien ')), 'zero komend odmien na drucie po zdarzeniach pokoju i as');
+
+    const cmd = h.wire[h.wire.length - 1];
+    assert.equal(h.wire.length, wireStart + 1, 'na drut poszla dokladnie jedna komenda — sama mowa');
+    assert.ok(cmd.startsWith('szepnij szaremu karczmarzowi '), 'cel odmieniony z desc dobrany po rdzeniach: ' + cmd.slice(0, 60));
+    const codec = handle.getCodec();
+    const dec = codec.decodePayload(cmd.slice('szepnij szaremu karczmarzowi '.length, -2), {});
+    assert.equal(dec.text, 'szept sylabami');
+
+    // Reczne odmien gracza w pelni widoczne na ekranie (nic nie chowamy)
     const forms = [
       'szary karczmarz', 'szarego karczmarza', 'szaremu karczmarzowi',
       'szarego karczmarza', 'szarym karczmarzem', 'szarym karczmarzu',
     ];
     for (const line of blockLines(forms)) h.sendMsgs('other', line + '\n');
     h.window.Output.flush_buffer();
-    assert.ok(!h.outText().includes('Mianownik: szary karczmarz'), 'wlasne linie odmian schowane');
-    assert.ok(handle.getLearner().getOdmianaForms('szary karczmarz'), 'forms w RAM cache');
-
-    const wireBefore = h.wire.length;
-    h.typeInput('as szepnij szaremu karczmarzowi szept sylabami');
-    assert.equal(h.wire.length, wireBefore + 1);
-    const cmd = h.wire[h.wire.length - 1];
-    assert.ok(cmd.startsWith('szepnij szaremu karczmarzowi '), cmd.slice(0, 60));
-    const codec = handle.getCodec();
-    const dec = codec.decodePayload(cmd.slice('szepnij szaremu karczmarzowi '.length, -2), {});
-    assert.equal(dec.text, 'szept sylabami');
+    assert.ok(h.outText().includes('Mianownik: szary karczmarz'), 'reczne linie odmian widoczne na ekranie, nie ukrywane');
+    assert.ok(!h.wire.some(w => w.startsWith('odmien ')), 'nadal zero komend odmien od wtyczki');
+    assert.ok(wireStart <= h.wire.length);
   } finally {
     handle.destroy();
     h.dom.window.close();
   }
 });
 
-test('przelaczenie postaci po char.info id: osobne localStorage, kasowanie starego klucza, czyszczenie cache odmian, reczny dialekt wygrywa po switchu', async () => {
+test('przelaczenie postaci po char.info id: osobne localStorage, kasowanie starego klucza, czyszczenie pasywnego cache odmian, reczny dialekt wygrywa po switchu', async () => {
   const { h, handle } = await boot();
   try {
     h.typeInput('/arksylab haslo HasloPostaciA');
     const oldKey = handle.getState().getKey();
     assert.ok(oldKey && oldKey.some((b) => b !== 0));
 
-    handle.prefetchRoomOdmiana();
-    for (const line of blockLines(['szary karczmarz', 'szarego karczmarza', 'szaremu karczmarzowi', 'szarego karczmarza', 'szarym karczmarzem', 'szarym karczmarzu'])) {
-      h.sendMsgs('other', line + '\n', false);
-    }
-    assert.ok(handle.getLearner().getOdmianaForms('szary karczmarz'));
+    // Reczne odmien gracza dla desc z pokoju z syntetyczna 3-wyrazowa forma Celownika
+    const customBlock = [
+      'Szary karczmarz odmienia sie nastepujaco:', '',
+      '  Mianownik: szary karczmarz,',
+      '  Dopelniacz: szarego karczmarza,',
+      '  Celownik: staremu wspanialemu karczmarzowi,',
+      '  Biernik: szarego karczmarza,',
+      '  Narzednik: szarym karczmarzem,',
+      '  Miejscownik: szarym karczmarzu.',
+    ];
+    for (const l of customBlock) h.sendMsgs('other', l + '\n', false);
+    const cacheForms = typeof handle.getOdmianaForms === 'function' ? handle.getOdmianaForms('szary karczmarz') : undefined;
+    assert.ok(cacheForms, 'pasywny cache zapisal formy z recznego odmien pod kluczem desc');
 
-    // postac B: inne id i rasa elf
+    // Pula z cache ma priorytet przed rdzeniami (rozpoznaje 3-wyrazowa fraze)
+    h.typeInput('as szepnij staremu wspanialemu karczmarzowi halo');
+    assert.ok(h.wire[h.wire.length - 1].startsWith('szepnij staremu wspanialemu karczmarzowi '), 'pula z cache dopasowuje pelna fraze');
+
+    // postac B: inne id i rasa elf -> cache odmian czyszczony
     h.window.Game.data.char = { id: 777, object_num: 901, race: 'elf' };
     h.sendPackage('char.info', { id: 777, race: 'elf' });
     assert.equal(handle.getCurrentCharId(), 777);
     assert.equal(handle.getState().hasPassphrase, false, 'postac B nie widzi hasla A');
     assert.ok(oldKey.every((b) => b === 0), 'klucz postaci A wyzerowany w RAM');
-    assert.equal(handle.getLearner().getOdmianaForms('szary karczmarz'), undefined, 'cache odmian wyczyszczony przy zmianie postaci');
+    const afterSwitchForms = typeof handle.getOdmianaForms === 'function' ? handle.getOdmianaForms('szary karczmarz') : undefined;
+    assert.equal(afterSwitchForms, undefined, 'cache odmian wyczyszczony przy zmianie postaci');
+    h.typeInput('as szepnij staremu wspanialemu karczmarzowi halo');
+    assert.ok(h.wire[h.wire.length - 1].startsWith('szepnij staremu '), 'po switchu 3-wyrazowa fraza z cache postaci A nie jest juz uzywana');
+    assert.ok(!h.wire.some(w => w.startsWith('odmien ')), 'takze po switchu zero zapytan odmien');
 
     h.typeInput('/arksylab haslo HasloPostaciB');
     assert.ok(h.window.localStorage.getItem('arksylab:777').includes('HasloPostaciB'));

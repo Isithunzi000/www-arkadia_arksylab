@@ -5,7 +5,7 @@ Kamuflaż mowy w sylaby dla oficjalnego klienta WWW w grze Arkadia. Wtyczka zami
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.6**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.7**.
 
 ## Instalacja (Chrome)
 
@@ -44,7 +44,7 @@ Przykłady:
 - `as powiedz do karczmarza Psst` — wypowiedź do wybranej osoby.
 
 - **Nośniki:** `powiedz`, `szepnij`, `ppowiedz`, `krzyknij`, `pkrzyknij`, `'` i `"` (także sklejone `'tekst` i `"tekst`). Inne komendy są odrzucane lokalnie.
-- **Odmiana odbiorcy:** jak w grze — przy `szepnij` celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`, `do` może być wielkimi literami). Wtyczka nie odmienia, serwer sprawdza przypadek. Możesz podać numer `ob_<numer>` (`ob_101`). Skróty z `@` nie działają. Poza znanymi frazami cel to pierwszy wyraz — przy długim opisie podaj pełną formę lub `ob_`.
+- **Odmiana i dobór odbiorcy:** jak w grze — przy `szepnij` celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`, `do` może być wielkimi literami). Wtyczka nie zmienia wpisanych wyrazów. Wielowyrazowy odmieniony opis z pokoju (`wielkouchemu cichemu elfowi` przy `wielkouchy cichy elf`) rozpoznaje po początkach wyrazów i oddziela od treści. Możesz podać numer `ob_<numer>` (`ob_101`). Skróty z `@` nie działają. Poza rozpoznanymi frazami cel to pierwszy wyraz (wystarcza dla słów kluczowych spoza opisu) — przy nieznanych długich frazach użyj `ob_<numer>`.
 - **Przysłówki:** w `pkrzyknij` pierwsze słowo to przysłówek (`as pkrzyknij glosno uwaga`, wymaga dalszych słów). W `ppowiedz` i `"` przysłówek działa tylko z `do`: `as ppowiedz wesolo do karczmarza czesc` albo `as "wesolo do karczmarza czesc`. Bez `do` cała reszta po nośniku idzie do treści; `do` w środku zdania nie obcina treści.
 - **Limity:** jedna linia, do 1241 bajtów treści przy `as` i 1214 bajtów przy `ash`. Dłuższa jest odrzucana przed wysłaniem.
 - **Odmowy lokalne** (nic nie idzie do gry):
@@ -77,7 +77,7 @@ Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otwierasz komendą `/arksylab kolory`. Poprawny kod `#rrggbb` zapisuje się od razu; jest podgląd.
 - **Podgląd echa (`echo`):** `off` (domyślnie) daje jedną linię odkodowaną. `echo on` daje dwie: surową z sylabami i pod nią odkodowaną. Niedekodowane linie są zawsze raz. Własne odbitki wymagają serwerowego `echo +` (ustawienie go nie zmienia).
 - **Szerokość ekranu:** inna niż 0 łamie sylaby i psuje odczyt. `auto` ustawia raz na sesję `opcje szerokosc 0`, zapisując poprzednią. `szerokosc reset` ją przywraca i wyłącza zarządzanie. Ręcznych zmian nie cofa, tylko ostrzega.
-- **Wielowyrazowe odbiorcy:** wtyczka pyta w tle o odmiany opisów z lokacji i chowa tylko pełne odpowiedzi na własne pytania. Twoje `odmien` i mowa graczy przechodzą bez zmian. Odmiany pamięta tylko do odświeżenia strony.
+- **Bez zapytań w tle i ukrywania:** wtyczka nigdy sama nie pyta gry o odmiany i nie chowa linii na ekranie — ani na lokacji, ani przy wysyłce. Jeśli sam wpiszesz ręcznie w grze `odmien` (np. dla długich słów rozpoznawanych spoza opisu z pokoju), zapamięta pełną tabelę w pamięci do odświeżenia strony. Twoje ręczne `odmien` widać w całości.
 
 ## Ostrzeżenia
 

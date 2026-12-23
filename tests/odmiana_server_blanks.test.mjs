@@ -1,43 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createOdmianaLearner, createOdmianaCache, ODM_CASE_NAMES } from '../src/arkadia_arksylab/odmianaCache.js';
 
-function makeClock() {
-  let now = 0;
-  let seq = 1;
-  const timers = new Map();
-  return {
-    now: () => now,
-    setTimeout(fn, ms) {
-      const id = seq++;
-      timers.set(id, { at: now + ms, fn });
-      return id;
-    },
-    clearTimeout(id) {
-      timers.delete(id);
-    },
-    tick(ms) {
-      const target = now + ms;
-      while (true) {
-        let nextId = null;
-        let nextAt = Infinity;
-        for (const [id, t] of timers) {
-          if (t.at <= target && t.at < nextAt) { nextAt = t.at; nextId = id; }
-        }
-        if (nextId === null) break;
-        const t = timers.get(nextId);
-        timers.delete(nextId);
-        now = t.at;
-        t.fn();
-      }
-      now = target;
-    },
-  };
-}
+const CASES = ['Mianownik', 'Dopelniacz', 'Celownik', 'Biernik', 'Narzednik', 'Miejscownik'];
+const HEADER = 'Karczmarz stary odmienia sie nastepujaco:';
 
-const HEADER = 'Opis pokoju odmienia sie nastepujaco:';
-
-function serverReply(key) {
+function serverReply(keywords = true) {
   const byCase = {
     Mianownik: 'karczmarz stary',
     Dopelniacz: 'karczmarza starego',
@@ -47,86 +14,50 @@ function serverReply(key) {
     Miejscownik: 'karczmarzu starym',
   };
   const lines = [HEADER, ''];
-  for (const c of ODM_CASE_NAMES) {
-    lines.push(c + ': ' + byCase[c] + (c === 'Miejscownik' ? '.' : ','));
-  }
+  for (const c of CASES) lines.push(`${c}: ${byCase[c]}${c === 'Miejscownik' ? '.' : ','}`);
   lines.push('');
-  lines.push('Rozpoznawane nazwy: karczmarz, barman i miejscowy.');
+  if (keywords) lines.push('Rozpoznawane nazwy: karczmarz, barman i miejscowy.');
   return lines;
 }
 
-test('learner: realny format serwera z liniami pustymi nie przerywa bloku i zapisuje cala tabele z keywords', () => {
-  const clock = makeClock();
-  const cache = createOdmianaCache(100);
-  const pending = [];
-  const learner = createOdmianaLearner({
-    cache,
-    clock,
-    minSendIntervalMs: 1100,
-    timeoutMs: 3000,
-    maxAttempts: 2,
-    sendQuiet: (cmd) => { pending.push(cmd); return true; },
-  });
-
-  learner.enqueueDescriptions(['karczmarz stary', 'drugi opis']);
-
-  // Petla symulujaca serwer: po 120 ms od wysylki serwer odsyla pelna odpowiedz z 2 pustymi liniami
-  const verdictsByLine = [];
-  let steps = 0;
-  while (steps < 100) {
-    steps++;
-    clock.tick(20);
-    if (pending.length > 0) {
-      const cmd = pending.shift();
-      const key = cmd.slice('odmien '.length);
-      for (const line of serverReply(key)) {
-        const v = learner.handleLine(line);
-        verdictsByLine.push({ line, v });
-      }
-    }
-    if (learner.activeCount === 0 && pending.length === 0) break;
-  }
-  clock.tick(5000);
-
-  for (const key of ['karczmarz stary', 'drugi opis']) {
-    const forms = learner.getOdmianaForms(key);
-    assert.ok(forms, 'brak wpisu w cache dla klucza ' + key);
+test('pasywny czytnik w www: realny format serwera z liniami pustymi nie przerywa bloku i zapisuje cala tabele z keywords', async () => {
+  const mod = await import('../src/arkadia_arksylab/odmianaCache.js');
+  assert.equal(typeof mod.createOdmianaReader, 'function', 'pasywny czytnik dostepny');
+  const cache = mod.createOdmianaCache(100);
+  const reader = mod.createOdmianaReader({ cache });
+  try {
+    for (const line of serverReply(true)) reader.handleLine(line);
+    const forms = reader.getOdmianaForms('karczmarz stary');
+    assert.ok(forms);
     assert.equal(forms.cases.Celownik, 'karczmarzowi staremu');
     assert.equal(forms.cases.Miejscownik, 'karczmarzu starym');
-    assert.ok(Array.isArray(forms.keywords) && forms.keywords.length === 3, 'keywords niekompletne: ' + JSON.stringify(forms.keywords));
+    assert.equal(forms.keywords.length, 3);
+    assert.equal(reader.getOdmianaForms('miejscowy').cases.Dopelniacz, 'karczmarza starego');
+  } finally {
+    reader.destroy();
   }
-
-  const nonBlank = verdictsByLine.filter((x) => x.line.trim() !== '');
-  assert.ok(nonBlank.length > 0);
-  for (const { line, v } of nonBlank) {
-    assert.equal(v, 'eat', 'linia tabeli powinna byc schowana: ' + line);
-  }
-  learner.destroy();
 });
 
-test('learner: biale spacje wewnatrz bloku nie przerywaja fazy, a obca NIEPUSTA linia nadal bezpiecznie przerywa', () => {
-  const clock = makeClock();
-  const cache = createOdmianaCache(100);
-  const pending = [];
-  const learner = createOdmianaLearner({
-    cache,
-    clock,
-    minSendIntervalMs: 0,
-    timeoutMs: 3000,
-    maxAttempts: 2,
-    sendQuiet: (cmd) => { pending.push(cmd); return true; },
-  });
+test('pasywny czytnik w www: biale spacje nie przerywaja bloku, a obca NIEPUSTA linia porzuca blok bez chowania jej na ekranie', async () => {
+  const mod = await import('../src/arkadia_arksylab/odmianaCache.js');
+  assert.equal(typeof mod.createOdmianaReader, 'function', 'pasywny czytnik dostepny');
+  const cache = mod.createOdmianaCache(100);
+  const reader = mod.createOdmianaReader({ cache });
+  try {
+    const lines = serverReply(false);
+    reader.handleLine(lines[0]);
+    assert.equal(reader.handleLine('   '), undefined);
+    reader.handleLine(lines[2]);
+    assert.equal(reader.handleLine(''), undefined);
+    // Obca niepusta linia po Mianownik: przerywa zbieranie tego bloku (Mianownik juz zostal, Dopelniacz przerwany)
+    assert.equal(reader.handleLine('Ktos inny powiedzial cos obcego'), undefined);
+    for (let i = 3; i < lines.length; i++) reader.handleLine(lines[i]);
+    assert.equal(reader.getOdmianaForms('karczmarz stary'), undefined, 'po przerwaniu obca linia nie zostawia niepelnej tabelei');
 
-  learner.enqueueDescriptions(['karczmarz stary']);
-  clock.tick(10);
-  assert.equal(pending.length, 1);
-
-  assert.equal(learner.handleLine(HEADER), 'eat');
-  assert.equal(learner.handleLine('   '), 'pass');
-  assert.equal(learner.handleLine('Mianownik: karczmarz stary,'), 'eat');
-  assert.equal(learner.handleLine(''), 'pass');
-  // Teraz obca niepusta linia w trakcie oczekiwania na Dopelniacz MUSI przerwac okno i przejsc ('pass')
-  assert.equal(learner.handleLine('Ktos inny powiedzial cos obcego'), 'pass');
-  assert.equal(learner.getOdmianaForms('karczmarz stary'), undefined, 'po przerwaniu obca linia nie moze zostawic niepelnego wpisu jako kompletnego');
-  learner.destroy();
+    // Nastepny czysty blok przechodzi od nowego naglowka
+    for (const l of serverReply(true)) reader.handleLine(l);
+    assert.ok(reader.getOdmianaForms('karczmarz stary'), 'nastepny poprawny blok jest zapisywany');
+  } finally {
+    reader.destroy();
+  }
 });

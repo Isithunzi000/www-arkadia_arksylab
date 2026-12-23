@@ -5,12 +5,12 @@ import { decideSpeechLine } from './receive.js';
 import {
   runPluginCommand, createArkSylabCommandHandler, createCommandState, formatDialectStatusLabel,
 } from './commands.js';
-import { createOdmianaCache, createOdmianaLearner } from './odmianaCache.js';
+import { createOdmianaCache, createOdmianaReader } from './odmianaCache.js';
 import { createWidthController } from './widthController.js';
 import { createDialectAutoController } from './dialectAuto.js';
 import { createColorsPopup } from './colorsPopup.js';
 
-export const PLUGIN_VERSION = '1.0.6';
+export const PLUGIN_VERSION = '1.0.7';
 export const PLUGIN_DESCRIPTION =
   'Sylabowy kamuflaż mowy w oficjalnym kliencie WWW: tryb otwarty i z hasłem (alias /arksylab pomoc)';
 export const PLUGIN_NAME = 'ArkSylab';
@@ -36,7 +36,6 @@ export function createArkSylabInstance(deps = {}) {
   let destroyed = false;
   let currentCharId = null;
   let lastKnownGmcpRace = null;
-  let lastRoomSig = '';
   let sweepTimer = null;
   const charChangeSubs = new Set();
   const tempStore = new Map();
@@ -129,10 +128,7 @@ export function createArkSylabInstance(deps = {}) {
   const state = createCharacterState({ store, subscribeCharacterChange });
 
   const odmCache = createOdmianaCache(100);
-  const learner = createOdmianaLearner({
-    cache: odmCache,
-    sendQuiet: (cmd) => shim.sendQuiet(cmd),
-  });
+  const reader = createOdmianaReader({ cache: odmCache });
 
   function makeWidth() {
     return createWidthController({
@@ -188,13 +184,12 @@ export function createArkSylabInstance(deps = {}) {
     hasPassphrase: () => state.hasPassphrase,
     getKey: () => state.getKey(),
     getDialectId: () => state.dialectId,
-    getOdmianaForms: (key) => learner.getOdmianaForms(key),
+    getOdmianaForms: (key) => reader.getOdmianaForms(key),
   });
 
   // 2. Druga kolejnosc rejestracji: po state.reload() resetujemy cache i kontrolery (wzór index.ts Dargoth).
   charChangeSubs.add(() => {
-    learner.resetForCharacterSwitch();
-    lastRoomSig = '';
+    reader.resetForCharacterSwitch();
     widthCtrl.destroy();
     widthCtrl = makeWidth();
     widthCtrl.start();
@@ -221,7 +216,7 @@ export function createArkSylabInstance(deps = {}) {
 
   function lineHandler(clean) {
     try {
-      if (learner.handleLine(clean) === 'eat') return { action: 'mask' };
+      reader.handleLine(clean);
       return decideSpeechLine(clean, {
         getKey: () => state.getKey(),
         getDialectId: () => state.dialectId,
@@ -233,27 +228,6 @@ export function createArkSylabInstance(deps = {}) {
     }
   }
 
-  function prefetchRoomOdmiana() {
-    if (destroyed) return;
-    try {
-      const objs = shim.getObjects() || [];
-      let selfNum = null;
-      try { selfNum = win.Game?.data?.char?.object_num ?? null; } catch (e) { selfNum = null; }
-      const descs = [];
-      for (const o of objs) {
-        if (!o) continue;
-        if (selfNum !== null && Number(o.num) === Number(selfNum)) continue;
-        const d = typeof o.desc === 'string' ? o.desc.trim() : '';
-        if (d) descs.push(d);
-      }
-      if (!descs.length) return;
-      const sig = descs.join('|');
-      if (sig === lastRoomSig) return;
-      lastRoomSig = sig;
-      learner.enqueueDescriptions(descs);
-    } catch { /* ignore */ }
-  }
-
   shim.setLineHandler(lineHandler);
   shim.setCommandHandler(commandHandler);
 
@@ -263,7 +237,6 @@ export function createArkSylabInstance(deps = {}) {
     const id = positiveId(payload.id);
     if (id !== null) setCurrentCharId(id);
   });
-  const offObjects = shim.onObjectsEvent(() => prefetchRoomOdmiana());
 
   widthCtrl.start();
   dialectAuto.start();
@@ -284,12 +257,12 @@ export function createArkSylabInstance(deps = {}) {
     }
     try { shim.setLineHandler(null); } catch (e) { /* ignore */ }
     try { shim.setCommandHandler(null); } catch (e) { /* ignore */ }
-    for (const u of [offInfo, offObjects]) {
+    for (const u of [offInfo]) {
       if (typeof u === 'function') { try { u(); } catch (e) { /* ignore */ } }
     }
     try { widthCtrl.destroy(); } catch (e) { /* ignore */ }
     try { dialectAuto.destroy(); } catch (e) { /* ignore */ }
-    try { learner.destroy(); } catch (e) { /* ignore */ }
+    try { reader.destroy(); } catch (e) { /* ignore */ }
     try { state.dispose(); } catch (e) { /* ignore */ }
     try { popup.destroy(); } catch (e) { /* ignore */ }
     tempStore.clear();
@@ -301,13 +274,12 @@ export function createArkSylabInstance(deps = {}) {
     destroy,
     isDestroyed: () => destroyed,
     getState: () => state,
-    getLearner: () => learner,
+    getOdmianaForms: (key) => reader.getOdmianaForms(key),
     getCodec: () => codec,
     getColorsPopup: () => popup,
     getWidthController: () => widthCtrl,
     getDialectAuto: () => dialectAuto,
     getCurrentCharId: () => currentCharId,
-    prefetchRoomOdmiana,
   };
 }
 
