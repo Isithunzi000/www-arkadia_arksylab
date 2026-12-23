@@ -340,6 +340,50 @@ export function startArkSylab(winObj) {
   return handle;
 }
 
-if (typeof window !== 'undefined' && window && window.__arksylab_shim && !window.__arksylab_no_autostart__) {
-  startArkSylab(window);
+// Autostart odporny na kolejnosc wykonania content scripts: w Firefoxie skrypt MAIN
+// (shim) bywa wykonywany po wykonaniu ciala modulu ESM z loadera. Gdy shima jeszcze nie
+// ma, probujemy ponownie w ograniczonym oknie i zawsze sprzatamy timer po starcie / pagehide.
+export function scheduleArkSylabAutostart(win, deps = {}) {
+  const w = win;
+  if (!w || w.__arksylab_no_autostart__) return false;
+  const startFn = typeof deps.startFn === 'function' ? deps.startFn : startArkSylab;
+  const setT = deps.setTimeoutFn || ((fn, ms) => w.setTimeout(fn, ms));
+  const clearT = deps.clearTimeoutFn || ((id) => w.clearTimeout(id));
+  const maxAttempts = Number.isInteger(deps.maxAttempts) && deps.maxAttempts > 0 ? deps.maxAttempts : 50;
+  const intervalMs = typeof deps.intervalMs === 'number' ? deps.intervalMs : 100;
+
+  let timerId = null;
+  let attempts = 0;
+  let stopped = false;
+  const stop = () => {
+    if (timerId !== null) {
+      try { clearT(timerId); } catch (e) { /* ignore */ }
+      timerId = null;
+    }
+    stopped = true;
+  };
+  const tick = () => {
+    if (stopped) return;
+    if (w.__arksylab_no_autostart__) { stop(); return; }
+    const existing = w.__arksylab_main_handle__;
+    if (existing && typeof existing.isDestroyed === 'function' && !existing.isDestroyed()) { stop(); return; }
+    if (w.__arksylab_shim) {
+      try {
+        const h = startFn(w);
+        if (h) { stop(); return; }
+      } catch (e) { /* kolejna proba w limicie */ }
+    }
+    attempts += 1;
+    if (attempts >= maxAttempts) { stop(); return; }
+    timerId = setT(tick, intervalMs);
+  };
+  if (typeof w.addEventListener === 'function') {
+    w.addEventListener('pagehide', stop, { once: true });
+  }
+  tick();
+  return true;
+}
+
+if (typeof window !== 'undefined' && window) {
+  scheduleArkSylabAutostart(window);
 }
