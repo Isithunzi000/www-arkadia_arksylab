@@ -30,7 +30,8 @@ test('README: wersja zgodna z manifestem i wymagane sekcje instalacji Chrome i F
   }
   assert.ok(r.includes('chrome://extensions'));
   assert.ok(r.includes('tryb programisty'));
-  assert.ok(r.includes(`${PAGES_BASE}/${PKG}_chrome.zip`));
+  assert.ok(r.includes(`${PAGES_BASE}/${PKG}.zip`), 'README linkuje plywajaca paczke bez _chrome');
+  assert.ok(!r.includes('_chrome'), 'README nie zawiera nazw plikow _chrome');
   assert.ok(r.includes('about:addons'));
   assert.ok(r.includes(`${PAGES_BASE}/${PKG}.xpi`));
   assert.ok(r.includes('updates.json'));
@@ -77,4 +78,13 @@ test('README: prawidlowo opisuje historie polecen, zapis hasla i separator czesc
   assert.ok(r.includes('strzałk'), 'brak informacji o historii strzalki w gore');
   assert.ok(r.includes('pamięć karty') || r.includes('pamięci karty') || r.includes('do odświeżenia strony'), 'brak informacji o historii w pamieci karty');
   assert.ok(r.includes('osobno dla każdej postaci'), 'ustawienia zapisywane osobno dla kazdej postaci');
+});
+
+test('README: komendy /arksylab opisane wylacznie w wariancie polskim', () => {
+  const r = readReadme();
+  for (const pl of ['`haslo <hasło>`', '`haslo reset`', '`dialekt auto`', '`dialekt <nazwa>`', '`kolory`', '`szerokosc auto`', '`szerokosc reset`', '`status`', '`pomoc`']) {
+    assert.ok(r.includes(pl), 'brak polskiej komendy w README: ' + pl);
+  }
+  assert.ok(!/\b(pass|dialect|colors|open|keyed|width|help)\b/i.test(r), 'README nie moze opisywac angielskich wariantow komend');
+  assert.ok(!r.includes('angielska forma'), 'naglowek tabeli bez odniesienia do formy angielskiej');
 });

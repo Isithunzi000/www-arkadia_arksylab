@@ -5,12 +5,12 @@ Kamuflaż mowy w sylaby dla oficjalnego klienta WWW w grze Arkadia. Wtyczka zami
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.2**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.3**.
 
 ## Instalacja (Chrome)
 
-1. Pobierz [arkadia_arksylab_chrome.zip](https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab_chrome.zip) i rozpakuj do osobnego katalogu. Plik `manifest.json` leży w jego korzeniu.
-2. Otwórz `chrome://extensions`, włącz **tryb programisty** (prawy górny róg), kliknij **Załaduj rozpakowane** i wskaż rozpakowany katalog z `manifest.json`.
+1. Pobierz [arkadia_arksylab.zip](https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip) i rozpakuj — powstanie folder `arkadia_arksylab` z plikiem `manifest.json` w środku.
+2. Otwórz `chrome://extensions`, włącz **tryb programisty** (prawy górny róg), kliknij **Załaduj rozpakowane** i wskaż folder `arkadia_arksylab` (ten z `manifest.json` w środku).
 3. Odśwież stronę gry `https://arkadia.rpg.pl/` i zaloguj się.
 
 Używaj tylko jednej kopii ArkSylaba naraz — dwie kopie odpowiadają dwa razy.
@@ -18,7 +18,7 @@ Używaj tylko jednej kopii ArkSylaba naraz — dwie kopie odpowiadają dwa razy.
 ## Aktualizacja (Chrome)
 
 - Przy nowszej wersji na stronie gry pojawia się okienko z przyciskiem pobrania paczki.
-- Rozpakuj nowy ZIP z nadpisaniem do tego samego katalogu, odśwież wtyczkę w `chrome://extensions` i przeładuj stronę gry. Ustawienia zostają.
+- Rozpakuj nowy ZIP do tego samego miejsca z nadpisaniem plików w folderze `arkadia_arksylab`, odśwież wtyczkę w `chrome://extensions` i przeładuj stronę gry. Ustawienia zostają.
 - Aktualizacja paczki ZIP jest ręczna.
 
 ## Firefox
@@ -59,17 +59,17 @@ Przykłady:
 
 Polecenia wpisuj z prefiksem `/arksylab`. Są lokalne — nie trafiają do gry.
 
-| Funkcja | Polska forma / angielska forma |
+| Funkcja | Polska forma |
 |---|---|
-| Ustaw hasło (może mieć spacje) | `haslo <hasło>` / `pass <hasło>` |
-| Skasuj hasło | `haslo reset` / `pass reset` |
-| Dialekt auto lub ręczny | `dialekt auto` / `dialect auto`, ręcznie `dialekt <nazwa>` / `dialect <nazwa>` |
-| Okno kolorów i kody | `kolory` / `colors` |
-| Okno jednego koloru | `kolory otwarte` lub `haslowe` / `colors open` lub `keyed` |
-| Kolor kodem i powrót do domyślnych | `kolory otwarte #35c4ff` / `colors keyed #b48cff`, domyślne: `kolory reset` / `colors reset` |
-| Stan i tryby szerokości | `szerokosc` / `width` oraz `szerokosc auto` lub `szerokosc reset` / `width auto` lub `width reset` |
+| Ustaw hasło (może mieć spacje) | `haslo <hasło>` |
+| Skasuj hasło | `haslo reset` |
+| Dialekt auto lub ręczny | `dialekt auto`, ręcznie `dialekt <nazwa>` |
+| Okno kolorów i kody | `kolory` |
+| Okno jednego koloru | `kolory otwarte` lub `kolory haslowe` |
+| Kolor kodem i powrót do domyślnych | `kolory otwarte #35c4ff` lub `kolory haslowe #b48cff`, domyślne: `kolory reset` |
+| Stan i tryby szerokości | `szerokosc`, `szerokosc auto` lub `szerokosc reset` |
 | Stan wtyczki | `status` |
-| Pomoc | `pomoc` / `help` |
+| Pomoc | `pomoc` |
 
 Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 

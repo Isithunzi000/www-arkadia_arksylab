@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -27,87 +26,6 @@ function unzipText(zipFile, entry) {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   });
-}
-
-// Deterministyczny ZIP bez kompresji (STORE) dla paczki Chrome:
-// pliki w korzeniu archiwum (bez katalogu arka_arksylab/), stale daty 1980-01-01.
-function buildStoreZip(files) {
-  const sorted = [...files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  const chunks = [];
-  const centrals = [];
-  let offset = 0;
-  const DOS_TIME = 0;
-  const DOS_DATE = (1 << 5) | 1; // 1980-01-01
-
-  for (const f of sorted) {
-    const nameBuf = Buffer.from(f.name, 'utf8');
-    const crc = zlib.crc32(f.data) >>> 0;
-    const lh = Buffer.alloc(30);
-    lh.writeUInt32LE(0x04034b50, 0);
-    lh.writeUInt16LE(20, 4);
-    lh.writeUInt16LE(0x0800, 6); // UTF-8 flag
-    lh.writeUInt16LE(0, 8); // STORE
-    lh.writeUInt16LE(DOS_TIME, 10);
-    lh.writeUInt16LE(DOS_DATE, 12);
-    lh.writeUInt32LE(crc, 14);
-    lh.writeUInt32LE(f.data.length, 18);
-    lh.writeUInt32LE(f.data.length, 22);
-    lh.writeUInt16LE(nameBuf.length, 26);
-    lh.writeUInt16LE(0, 28);
-
-    const ch = Buffer.alloc(46);
-    ch.writeUInt32LE(0x02014b50, 0);
-    ch.writeUInt16LE((3 << 8) | 20, 4);
-    ch.writeUInt16LE(20, 6);
-    ch.writeUInt16LE(0x0800, 8);
-    ch.writeUInt16LE(0, 10);
-    ch.writeUInt16LE(DOS_TIME, 12);
-    ch.writeUInt16LE(DOS_DATE, 14);
-    ch.writeUInt32LE(crc, 16);
-    ch.writeUInt32LE(f.data.length, 20);
-    ch.writeUInt32LE(f.data.length, 24);
-    ch.writeUInt16LE(nameBuf.length, 28);
-    ch.writeUInt16LE(0, 30);
-    ch.writeUInt16LE(0, 32);
-    ch.writeUInt16LE(0, 34);
-    ch.writeUInt16LE(0, 36);
-    ch.writeUInt32LE((0o100644 << 16) >>> 0, 38);
-    ch.writeUInt32LE(offset, 42);
-
-    chunks.push(lh, nameBuf, f.data);
-    centrals.push(Buffer.concat([ch, nameBuf]));
-    offset += lh.length + nameBuf.length + f.data.length;
-  }
-
-  const centralBuf = Buffer.concat(centrals);
-  const eocd = Buffer.alloc(22);
-  eocd.writeUInt32LE(0x06054b50, 0);
-  eocd.writeUInt16LE(0, 4);
-  eocd.writeUInt16LE(0, 6);
-  eocd.writeUInt16LE(sorted.length, 8);
-  eocd.writeUInt16LE(sorted.length, 10);
-  eocd.writeUInt32LE(centralBuf.length, 12);
-  eocd.writeUInt32LE(offset, 16);
-  eocd.writeUInt16LE(0, 20);
-  return Buffer.concat([...chunks, centralBuf, eocd]);
-}
-
-function makeChromeZip(releasesDir, zipName, prefix) {
-  const zipPath = path.join(releasesDir, zipName);
-  const listing = execFileSync('unzip', ['-Z1', zipPath], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  const names = listing.split('\n').map((s) => s.trim()).filter((s) => s && !s.endsWith('/'));
-  const files = [];
-  for (const entry of names) {
-    if (!entry.startsWith(prefix + '/')) continue;
-    const rel = entry.slice(prefix.length + 1);
-    if (!rel || rel.includes('..')) continue;
-    const data = execFileSync('unzip', ['-p', zipPath, entry], { maxBuffer: 64 * 1024 * 1024 });
-    files.push({ name: rel, data });
-  }
-  return buildStoreZip(files);
 }
 
 function main() {
@@ -168,11 +86,6 @@ function main() {
 
   fs.copyFileSync(path.join(RELEASES, latestZip), path.join(DIST, latestZip));
   fs.copyFileSync(path.join(RELEASES, latestZip), path.join(DIST, PKG + '.zip'));
-
-  const chromeZip = makeChromeZip(RELEASES, latestZip, PKG);
-  const chromeVersioned = PKG + '_chrome_' + vParts.join('_') + '.zip';
-  fs.writeFileSync(path.join(DIST, chromeVersioned), chromeZip);
-  fs.writeFileSync(path.join(DIST, PKG + '_chrome.zip'), chromeZip);
 
   const xpiVersioned = PKG + '_' + vParts.join('_') + '.xpi';
   fs.copyFileSync(signedXpi, path.join(DIST, xpiVersioned));
