@@ -1,8 +1,8 @@
-// arkadia_arksylab v1.0.3 | 23-12-2026
+// arkadia_arksylab v1.0.4 | 23-12-2026
 (function () {
   'use strict';
 
-  var EXT_VERSION = '1.0.3';
+  var EXT_VERSION = '1.0.4';
   var EXT_DATE    = '23-12-2026';
 
   var win = window;
@@ -314,16 +314,34 @@
     var decoded;
     try { decoded = atob(payload.text); } catch (e) { return false; }
     flushTail(type === 'comm' ? 'other' : 'comm');
-    var combined = (tails[type] || '') + decoded;
+    var prevTail = tails[type] || '';
+    var combined = prevTail + decoded;
     var parts = combined.split('\n');
     var rest = parts.pop();
     tails[type] = '';
+    var verdicts = new Array(parts.length);
+    var anyAction = false;
     for (var i = 0; i < parts.length; i++) {
-      var rawLine = parts[i];
-      var clean = stripAnsi(rawLine).replace(/\r$/, '');
+      var clean = stripAnsi(parts[i]).replace(/\r$/, '');
       var v = null;
       try { v = lineHandler(clean, type); } catch (e2) { v = { action: 'pass' }; }
-      emitVerdict(rawLine, type, v);
+      verdicts[i] = v;
+      if (v && (v.action === 'replace' || v.action === 'mask')) anyAction = true;
+    }
+    // Czysty pakiet pass bez ogona i zaleglego taila idzie oryginalna ramka do
+    // _origGmcp, aby inne pluginy mowy w lancuchu takze otrzymaly te linie.
+    if (!anyAction && rest === '') {
+      var releasedOk = true;
+      if (prevTail) {
+        try {
+          var pf = String.fromCharCode(255, 250, 201) + 'gmcp_msgs ' + JSON.stringify({ type: type, text: btoa(prevTail) }) + String.fromCharCode(255, 240);
+          _origGmcp(pf);
+        } catch (e3) { releasedOk = false; }
+      }
+      if (releasedOk) return false;
+    }
+    for (var j = 0; j < parts.length; j++) {
+      emitVerdict(parts[j], type, verdicts[j]);
     }
     tails[type] = rest || '';
     return true;
