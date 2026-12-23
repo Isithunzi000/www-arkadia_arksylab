@@ -29,9 +29,9 @@ function patternMatches(pattern, relPath) {
   });
 }
 
-test('manifest: MV3, wersja 1.0.1, blok gecko dla Firefox i Pages', () => {
+test('manifest: MV3, wersja 1.0.2, blok gecko dla Firefox i Pages', () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '1.0.1');
+  assert.equal(manifest.version, '1.0.2');
   assert.equal(typeof manifest.name, 'string');
   assert.ok(manifest.name.length > 0);
   assert.equal(manifest.description, 'Sylabowy kamuflaż mowy w oficjalnym kliencie WWW: tryb otwarty i z hasłem (alias /arksylab pomoc)');
