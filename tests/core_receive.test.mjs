@@ -39,8 +39,8 @@ test('otwarta mowa: podmienia tylko zakres ladowunku, zachowuje prefix bajt w ba
   assert.equal(res.start, prefix.length);
   assert.equal(res.colorHex, '#35c4ff');
   assert.equal(res.mode, 'open');
-  assert.equal(res.marker, 'w ArkSylab:');
-  assert.equal(prefix + res.replacement, `${prefix}w ArkSylab: Czesc Alabaster wielkie litery`);
+  assert.equal(res.marker, 'w ArkSylab dialekt czlowiek:');
+  assert.equal(prefix + res.replacement, `${prefix}w ArkSylab dialekt czlowiek: Czesc Alabaster wielkie litery`);
 });
 
 test('prefiks z frazami i spacja przed dwukropkiem zachowany bajt w bajt, wlasne kolory i dialekt', () => {
@@ -50,7 +50,7 @@ test('prefiks z frazami i spacja przed dwukropkiem zachowany bajt w bajt, wlasne
   const original = prefix + enc.wire;
   const res = decideSpeechLine(original, deps);
   assertConsistentReplace(res, original);
-  assert.equal(prefix + res.replacement, `${prefix}w ArkSylab: tajemnicza tresc`);
+  assert.equal(prefix + res.replacement, `${prefix}w ArkSylab dialekt krasnolud: tajemnicza tresc`);
   assert.equal(res.colorHex, '#101010');
 });
 
@@ -61,14 +61,14 @@ test('autokorekta (wielka litera i kropka na koncu) oraz token przyslowka przed 
   const s1 = `X mowi: ${first}`;
   const r1 = decideSpeechLine(s1, deps);
   assertConsistentReplace(r1, s1);
-  assert.equal(s1.slice(0, r1.start) + r1.replacement, 'X mowi: w ArkSylab: wiadomosc z autokorekta');
+  assert.equal(s1.slice(0, r1.start) + r1.replacement, 'X mowi: w ArkSylab dialekt gnom: wiadomosc z autokorekta');
 
   const enc2 = codec.encodeForSend('po przyslowku w srodku', { mode: 'open', dialectId: 0 });
   const s2 = `Alabaster mowi: wesolo ${enc2.wire}`;
   const r2 = decideSpeechLine(s2, deps);
   assertConsistentReplace(r2, s2);
   assert.equal(r2.start, 'Alabaster mowi: '.length);
-  assert.equal(s2.slice(0, r2.start) + r2.replacement, 'Alabaster mowi: w ArkSylab: po przyslowku w srodku');
+  assert.equal(s2.slice(0, r2.start) + r2.replacement, 'Alabaster mowi: w ArkSylab dialekt czlowiek: po przyslowku w srodku');
 });
 
 test('mowa haslowa dekoduje tylko z pasujacym kluczem i kolorem keyed; otwarta nadal dziala przy kluczu', () => {
@@ -83,14 +83,14 @@ test('mowa haslowa dekoduje tylko z pasujacym kluczem i kolorem keyed; otwarta n
   const r3 = decideSpeechLine(s3, makeDeps({ getKey: () => key }));
   assertConsistentReplace(r3, s3);
   assert.equal(r3.colorHex, '#b48cff');
-  assert.equal(r3.marker, 'w ArkSylab (haslo):');
-  assert.equal(s3.slice(0, r3.start) + r3.replacement, 'Alabaster szepcze: w ArkSylab (haslo): tajna wiadomosc kluczowa');
+  assert.equal(r3.marker, 'w ArkSylab dialekt elf (haslo):');
+  assert.equal(s3.slice(0, r3.start) + r3.replacement, 'Alabaster szepcze: w ArkSylab dialekt elf (haslo): tajna wiadomosc kluczowa');
 
   const encO = codec.encodeForSend('jawna mimo klucza', { mode: 'open', dialectId: 1 });
   const s4 = `X mowi: ${encO.wire}`;
   const r4 = decideSpeechLine(s4, makeDeps({ getKey: () => key }));
   assert.equal(r4.action, 'replace');
-  assert.equal(s4.slice(0, r4.start) + r4.replacement, 'X mowi: w ArkSylab: jawna mimo klucza');
+  assert.equal(s4.slice(0, r4.start) + r4.replacement, 'X mowi: w ArkSylab dialekt elf: jawna mimo klucza');
 });
 
 test('treść z HTML wraca jako surowy tekst content (escape dopiero w shimie), brak sinkow DOM w module', () => {

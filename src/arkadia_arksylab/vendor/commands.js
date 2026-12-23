@@ -14,6 +14,7 @@ export const COMMAND_NAMES = Object.freeze({
     colorsKeyed: 'keyed',
     colorsReset: 'reset',
     width: 'width',
+    echo: 'echo',
     status: 'status',
     help: 'help',
   }),
@@ -26,6 +27,7 @@ export const COMMAND_NAMES = Object.freeze({
     colorsKeyed: 'haslowe',
     colorsReset: 'reset',
     width: 'szerokosc',
+    echo: 'echo',
     status: 'status',
     help: 'pomoc',
   }),
@@ -90,4 +92,15 @@ export function parseWidthArgs(tokens) {
   if (args.length === 1 && head === 'auto') return { action: 'auto' };
   if (args.length === 1 && head === 'reset') return { action: 'reset' };
   return { action: 'error', code: 'UNKNOWN_WIDTH_ARG', token: args.join(' ') };
+}
+
+// Parses the tokens after `/arksylab echo`. Empty input asks for status;
+// on/off toggles the local raw speech preview (per character in adapters).
+export function parseEchoArgs(tokens) {
+  const args = tokens.map((t) => String(t));
+  if (args.length === 0) return { action: 'status' };
+  const head = args[0].toLowerCase();
+  if (args.length === 1 && head === 'on') return { action: 'set', enabled: true };
+  if (args.length === 1 && head === 'off') return { action: 'set', enabled: false };
+  return { action: 'error', code: 'UNKNOWN_ECHO_ARG', token: args.join(' ') };
 }

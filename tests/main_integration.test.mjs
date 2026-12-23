@@ -62,7 +62,7 @@ test('as i ash przez Input.process_input: diakrytyki zachowane w tresci, wire na
 
     // echo własnej wypowiedzi z serwera -> podmiana na ekranie z kolorem
     h.sendMsgs('comm', `Mowisz: ${openWire}\n`);
-    assert.ok(h.outText().includes('w ArkSylab: Zażółć gęślą jaźń'), 'zdekodowane echo widoczne na ekranie');
+    assert.ok(h.outText().includes('w ArkSylab dialekt gnom: Zażółć gęślą jaźń'), 'zdekodowane echo widoczne na ekranie');
 
     h.typeInput('/arksylab haslo TajneHasloZa');
     assert.equal(h.window.Input.history.some((x) => x.includes('TajneHasloZa')), false, 'haslo nigdy w historii');
@@ -82,7 +82,7 @@ test('as i ash przez Input.process_input: diakrytyki zachowane w tresci, wire na
     // linia haslowa przychodzaca z serwera dekoduje sie i ma kolor keyed
     const encIn = codec.encodeForSend('<b>pogrub</b> haslo', { mode: 'keyed', dialectId: 0, key });
     h.sendMsgs('comm', `Ktos szepcze: ${encIn.wire}\n`);
-    assert.ok(h.outText().includes('w ArkSylab (haslo): <b>pogrub</b> haslo'));
+    assert.ok(h.outText().includes('w ArkSylab dialekt czlowiek (haslo): <b>pogrub</b> haslo'));
     assert.equal(h.window.document.getElementById('main_out').querySelectorAll('b').length, 0, 'brak tagow b w DOM');
   } finally {
     handle.destroy();
@@ -106,7 +106,7 @@ test('komendy /arksylab status, kolory okno Shadow DOM i kolory z komendy zmieni
     const colored = [...h.window.document.getElementById('main_out').querySelectorAll('span')]
       .find((sp) => /#224466|rgb\(34,\s*68,\s*102\)/i.test(sp.getAttribute('style') || ''));
     assert.ok(colored, 'znaleziono span z wlasnym kolorem #224466');
-    assert.equal(colored.textContent, 'w ArkSylab: kolorowa linia');
+    assert.equal(colored.textContent, 'w ArkSylab dialekt czlowiek: kolorowa linia');
 
     h.typeInput('/arksylab status');
     assert.ok(h.outText().includes('ustawione') === false); // haslo nieustawione -> label 'brak'

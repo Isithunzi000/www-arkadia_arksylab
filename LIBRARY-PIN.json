@@ -3,17 +3,17 @@
   "library": {
     "name": "arksylab-js",
     "repo": "Isithunzi000/arksylab-js",
-    "tag": "v1.1.2",
-    "commit": "a555a07da85e37c78e2a44d47da03f8906f19baa",
-    "tagObject": "619bdc45bcfcf4da41f1acc30d8a435989c2af55",
-    "tarball": "https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.1.2",
-    "tarballSha256": "b245f70b37094dbc1efdf261b51f9f7f3c48cdcbbfc00411aeda5330db0528ef"
+    "tag": "v1.2.0",
+    "commit": "6b4116b8b8728d6f5c7ddc34948844f6403f209f",
+    "tagObject": "27a34fae424475e1ccf4249678cd416a2568ef57",
+    "tarball": "https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.2.0",
+    "tarballSha256": "6f84162b4450acbe5075364aa5166d54a0b3180ce3f7787faa2f0d0015f8e42a"
   },
   "files": {
     "vendor/commands.js": {
       "source": "packages/arksylab-js/src/commands.js",
       "package": "arksylab-js",
-      "sha256": "6f8214b34caa51f481cb172239e3f78973071e9382ac2ce4dbfc5eccfb20db3b"
+      "sha256": "ef87cbbc7f692d2d46704ee0e2cca32c4e48c12c99fed5dfa61174b60025aa09"
     },
     "vendor/crypto.js": {
       "source": "packages/arksylab-js/src/crypto.js",
@@ -38,12 +38,12 @@
     "vendor/index.js": {
       "source": "packages/arksylab-js/src/index.js",
       "package": "arksylab-js",
-      "sha256": "63cbb1697ffcfebe60198bfc67e9f9dd689208a7ff2fa307ca12e09c74959caa"
+      "sha256": "0b49436e9bbc2c22810a415828cc806456f358cc8e643f9d22507b2a445c9efa"
     },
     "vendor/messages.js": {
       "source": "packages/arksylab-js/src/messages.js",
       "package": "arksylab-js",
-      "sha256": "605e4c993984853cc88626e0660d65ddf02bb6f5af0be43908f79cdbc0e2a6b7"
+      "sha256": "80fb0303197544da128acbfdfce04b968568dc4cde886a1cbae03012b2d7b1f0"
     },
     "vendor/sendcheck.js": {
       "source": "packages/arksylab-js/src/sendcheck.js",

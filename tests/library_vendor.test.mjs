@@ -45,15 +45,15 @@ function listVendorJs(dir) {
   return out.sort();
 }
 
-test('LIBRARY-PIN.json pins exact frozen v1.1.2 coordinates', () => {
+test('LIBRARY-PIN.json pins exact frozen v1.2.0 coordinates', () => {
   const pin = readPin();
   assert.equal(pin.schemaVersion, 1);
   assert.equal(pin.library.name, 'arksylab-js');
   assert.equal(pin.library.repo, 'Isithunzi000/arksylab-js');
-  assert.equal(pin.library.tag, 'v1.1.2');
-  assert.equal(pin.library.commit, 'a555a07da85e37c78e2a44d47da03f8906f19baa');
-  assert.equal(pin.library.tarball, 'https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.1.2');
-  assert.equal(pin.library.tarballSha256, 'b245f70b37094dbc1efdf261b51f9f7f3c48cdcbbfc00411aeda5330db0528ef');
+  assert.equal(pin.library.tag, 'v1.2.0');
+  assert.equal(pin.library.commit, '6b4116b8b8728d6f5c7ddc34948844f6403f209f');
+  assert.equal(pin.library.tarball, 'https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.2.0');
+  assert.equal(pin.library.tarballSha256, '6f84162b4450acbe5075364aa5166d54a0b3180ce3f7787faa2f0d0015f8e42a');
 });
 
 test('pin contains exactly the 12 expected library .js files with member hashes', () => {

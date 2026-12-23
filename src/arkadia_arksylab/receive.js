@@ -1,4 +1,4 @@
-import { engine, codec as defaultCodec, profile as defaultProfile } from './engine.js';
+import { engine, codec as defaultCodec, profile as defaultProfile, tables as defaultTables } from './engine.js';
 
 // Czysta decyzja odbioru dla jednej kompletnej linii tekstu (bez ANSI).
 // Zwraca { action: 'pass' } albo { action: 'replace', start, end, replacement, ... },
@@ -25,7 +25,7 @@ export function decideSpeechLine(rawText, deps) {
     const start = lineText.length - m.payload.length;
     if (start < 0 || start > lineText.length) return { action: 'pass' };
 
-    const marker = res.mode === 'keyed' ? p.markers.keyed : p.markers.open;
+    const marker = engine.buildSpeechMarker(p, res.mode, res.dialectId, codec.tables ?? defaultTables);
     const prefixText = lineText.slice(0, start);
     const expectedFull = `${prefixText}${marker} ${res.content}`;
     if (res.line !== expectedFull || lineText.slice(start) !== m.payload) return { action: 'pass' };
@@ -37,7 +37,7 @@ export function decideSpeechLine(rawText, deps) {
     const colors = deps.getColors();
     const colorHex = res.mode === 'keyed' ? colors.keyed : colors.open;
 
-    return {
+    const verdict = {
       action: 'replace',
       start,
       end,
@@ -49,6 +49,8 @@ export function decideSpeechLine(rawText, deps) {
       colorHex,
       mode: res.mode,
     };
+    if (typeof deps.getEcho === 'function' && deps.getEcho() === true) verdict.alsoRaw = true;
+    return verdict;
   } catch {
     return { action: 'pass' };
   }

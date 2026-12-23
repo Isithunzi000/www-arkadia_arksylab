@@ -5,33 +5,32 @@ Kamuflaż mowy w sylaby dla oficjalnego klienta WWW w grze Arkadia. Wtyczka zami
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.5**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.6**.
 
 ## Instalacja (Chrome)
 
-1. Pobierz [arkadia_arksylab.zip](https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip) i rozpakuj — powstanie folder `arkadia_arksylab` z plikiem `manifest.json` w środku.
-2. Otwórz `chrome://extensions`, włącz **tryb programisty** (prawy górny róg), kliknij **Załaduj rozpakowane** i wskaż folder `arkadia_arksylab` (ten z `manifest.json` w środku).
+1. Pobierz [arkadia_arksylab.zip](https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip) i rozpakuj do folderu `arkadia_arksylab` z `manifest.json`.
+2. W `chrome://extensions` włącz **tryb programisty**, kliknij **Załaduj rozpakowane** i wskaż folder `arkadia_arksylab`.
 3. Odśwież stronę gry `https://arkadia.rpg.pl/` i zaloguj się.
 
 Używaj tylko jednej kopii ArkSylaba naraz — dwie kopie odpowiadają dwa razy.
 
 ## Aktualizacja (Chrome)
 
-- Przy nowszej wersji na stronie gry pojawia się okienko z przyciskiem pobrania paczki.
-- Rozpakuj nowy ZIP do tego samego miejsca z nadpisaniem plików w folderze `arkadia_arksylab`, odśwież wtyczkę w `chrome://extensions` i przeładuj stronę gry. Ustawienia zostają.
-- Aktualizacja paczki ZIP jest ręczna.
+- Okienko nowej wersji zapisuje plik jako `arkadia_arksylab.zip` (bez numeru wersji w nazwie). Jeśli pobieranie z okienka się nie powiedzie, kliknij Pobierz ponownie — zadziała zwykły link.
+- Rozpakuj ZIP z nadpisaniem do `arkadia_arksylab`, odśwież wtyczkę w `chrome://extensions` i przeładuj grę. Ustawienia zostają.
 
 ## Firefox
 
 Wymagany Firefox **142** lub nowszy. Plik XPI ma podpis AMO w kanale `unlisted`, więc działa w normalnym Firefoksie bez wyłączania sprawdzania podpisów.
 
 1. Pobierz podpisany [arkadia_arksylab.xpi](https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.xpi).
-2. Otwórz plik w Firefoksie i potwierdź instalację albo wybierz w `about:addons` zębatkę → **Zainstaluj dodatek z pliku**.
+2. Otwórz plik w Firefoksie albo w `about:addons` wybierz **Zainstaluj dodatek z pliku**.
 3. Odśwież stronę gry.
 
 ### Aktualizacja (Firefox)
 
-Firefox pobiera nowe wersje **automatycznie** z `updates.json` na Pages wskazanego w `manifest.json`. Po aktualizacji (można sprawdzić w `about:addons`) odśwież stronę gry. Nie instaluj obok wersji XPI kopii z ZIP-a.
+Firefox pobiera nowe wersje **automatycznie** z `updates.json` z Pages. Po aktualizacji odśwież grę. Nie instaluj obok XPI kopii z ZIP.
 
 ## Wysyłka i odbiór
 
@@ -45,15 +44,15 @@ Przykłady:
 - `as powiedz do karczmarza Psst` — wypowiedź do wybranej osoby.
 
 - **Nośniki:** `powiedz`, `szepnij`, `ppowiedz`, `krzyknij`, `pkrzyknij`, `'` i `"` (także sklejone `'tekst` i `"tekst`). Inne komendy są odrzucane lokalnie.
-- **Odmiana odbiorcy:** jak w grze — przy `szepnij` celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`, `do` może być wielkimi literami). Wtyczka nie odmienia za Ciebie, a serwer sprawdza przypadek i istnienie odbiorcy. Zamiast opisu podaj numer `ob_<numer>` (np. `ob_101`). Skróty z `@` nie są rozpoznawane. Poza znanymi frazami odbiorcą jest pierwszy wyraz, więc przy wielowyrazowym opisie podaj pełną formę albo `ob_`.
+- **Odmiana odbiorcy:** jak w grze — przy `szepnij` celownik (`karczmarzowi`), przy `powiedz do` dopełniacz (`karczmarza`, `do` może być wielkimi literami). Wtyczka nie odmienia, serwer sprawdza przypadek. Możesz podać numer `ob_<numer>` (`ob_101`). Skróty z `@` nie działają. Poza znanymi frazami cel to pierwszy wyraz — przy długim opisie podaj pełną formę lub `ob_`.
 - **Przysłówki:** w `pkrzyknij` pierwsze słowo to przysłówek (`as pkrzyknij glosno uwaga`, wymaga dalszych słów). W `ppowiedz` i `"` przysłówek działa tylko z `do`: `as ppowiedz wesolo do karczmarza czesc` albo `as "wesolo do karczmarza czesc`. Bez `do` cała reszta po nośniku idzie do treści; `do` w środku zdania nie obcina treści.
 - **Limity:** jedna linia, do 1241 bajtów treści przy `as` i 1214 bajtów przy `ash`. Dłuższa jest odrzucana przed wysłaniem.
 - **Odmowy lokalne** (nic nie idzie do gry):
   - nośniki z odbiorcą bez odbiorcy lub bez treści, `;` lub `#` w odbiorcy: `Nie rozpoznano odbiorcy lub brak treści wiadomości — nic nie wysłano.`;
   - `powiedz` w powietrze, `krzyknij` lub `pkrzyknij` bez treści, `;` lub `#` w przysłówku oraz samo `as` lub `ash`: `Brak treści wiadomości — nic nie wysłano.`.
-- **Odbiór na ekranie:** sylaby zastępuje `w ArkSylab:` (otwarte) lub `w ArkSylab (haslo):` (hasłowe) i tekst w kolorze. Początek linii z nazwą mówiącego zostaje. Tryb widać po napisie, nie tylko po kolorze.
+- **Odbiór na ekranie:** sylaby zastępuje marker z dialektem `w ArkSylab dialekt <nazwa>:` lub `w ArkSylab dialekt <nazwa> (haslo):` (dla nieznanego dialektu bazowe `w ArkSylab:` albo `w ArkSylab (haslo):`) i tekst w kolorze. Początek linii zostaje.
 - **Brak właściwego hasła i zwykła mowa:** linia hasłowa bez hasła lub ze złym hasłem zostaje surowymi sylabami bez znacznika. Zwykła mowa przechodzi bez zmian. Odczytany tekst pokazuje się jako zwykły tekst, nie kod strony. Autokorekta gry (wielka litera i kropka) nie przeszkadza.
-- **Separator części (domyślnie `;`):** klient dzieli wpisany tekst separatorem z opcji (`Conf.data.input_split`). Części z `as`, `ash` lub `/arksylab` wykonuje wtyczka, a resztę normalny klient — `powiedz jeden; as powiedz dwa` wykona obie. Uważaj na separator **w treści**: `as powiedz jeden; dwa` podzieli wpis i samo `dwa` trafi do gry jako zwykła komenda. Wpisuj wypowiedzi pojedynczo, bez separatora w treści, odbiorcy czy przysłówku.
+- **Separator części (`;`):** klient dzieli wpis (`Conf.data.input_split`). Części z `as`, `ash` lub `/arksylab` wykonuje wtyczka, resztę klient — `powiedz jeden; as powiedz dwa` wykona obie. `as powiedz jeden; dwa` wyśle `dwa` jako zwykłą komendę. Nie używaj separatora w treści, celu ani przysłówku.
 
 ## Komendy `/arksylab`
 
@@ -68,6 +67,7 @@ Polecenia wpisuj z prefiksem `/arksylab`. Są lokalne — nie trafiają do gry.
 | Okno jednego koloru | `kolory otwarte` lub `kolory haslowe` |
 | Kolor kodem i powrót do domyślnych | `kolory otwarte #35c4ff` lub `kolory haslowe #b48cff`, domyślne: `kolory reset` |
 | Stan i tryby szerokości | `szerokosc`, `szerokosc auto` lub `szerokosc reset` |
+| Podgląd surowej linii z sylabami | `echo`, `echo on` lub `echo off` |
 | Stan wtyczki | `status` |
 | Pomoc | `pomoc` |
 
@@ -75,13 +75,14 @@ Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 
 - **Dialekt:** ręcznie `czlowiek`, `elf`, `polelf`, `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant`. `auto` dobiera dialekt do rasy postaci (gdy rasa nieznana — na razie `czlowiek` i komunikat). Ręczny wybór wygrywa z `auto`.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otwierasz komendą `/arksylab kolory`. Poprawny kod `#rrggbb` zapisuje się od razu; jest podgląd.
-- **Szerokość ekranu:** szerokość inna niż 0 łamie długie sylaby i psuje odczyt. Domyślne `auto` ustawia raz na sesję `opcje szerokosc 0`, pamiętając pierwotną wartość. `szerokosc reset` wyłącza to i przywraca pierwotną szerokość, jeśli była zapisana. Twoich ręcznych zmian w sesji wtyczka nie cofa, tylko ostrzega o łamaniu linii. Gdy nie odczyta początkowej szerokości, niczego nie zmienia.
+- **Podgląd echa (`echo`):** `off` (domyślnie) daje jedną linię odkodowaną. `echo on` daje dwie: surową z sylabami i pod nią odkodowaną. Niedekodowane linie są zawsze raz. Własne odbitki wymagają serwerowego `echo +` (ustawienie go nie zmienia).
+- **Szerokość ekranu:** inna niż 0 łamie sylaby i psuje odczyt. `auto` ustawia raz na sesję `opcje szerokosc 0`, zapisując poprzednią. `szerokosc reset` ją przywraca i wyłącza zarządzanie. Ręcznych zmian nie cofa, tylko ostrzega.
 - **Wielowyrazowe odbiorcy:** wtyczka pyta w tle o odmiany opisów z lokacji i chowa tylko pełne odpowiedzi na własne pytania. Twoje `odmien` i mowa graczy przechodzą bez zmian. Odmiany pamięta tylko do odświeżenia strony.
 
 ## Ostrzeżenia
 
 1. **`as` to kamuflaż, nie szyfr.** Każdy z wtyczką lub samą biblioteką odczyta sylaby otwarte.
-2. **Hasło jest zapisane lokalnie w przeglądarce.** Wtyczka go nie wypisuje ani nie wysyła do gry; po odświeżeniu strony odbiór hasłowy działa bez ponownego wpisywania. Sam wpis `/arksylab haslo <hasło>` nie trafia do historii pod strzałką w górę, a wypowiedzi `as` i `ash` trafiają do lokalnej historii poleceń w pamięci karty (do odświeżenia strony, przy włączonym echu). Osoba z dostępem do profilu przeglądarki może odczytać hasło. Wyczyszczenie danych strony kasuje hasło i ustawienia. Hasło nie przenosi się samo na inny komputer.
+2. **Hasło jest zapisane lokalnie w przeglądarce.** Nie jest wypisywane ani wysyłane do gry. Wpis `/arksylab haslo <hasło>` nie trafia pod strzałkę w górę; `as` i `ash` trafiają do historii w pamięci karty (do odświeżenia strony, przy włączonym echu). Osoba z dostępem do profilu może odczytać hasło. Hasło nie przenosi się między komputerami.
 3. **Brak weryfikacji nadawcy.** Kto zna hasło, może podszywać się pod inną osobę, a kto zapisał przechwycone linie i później pozna hasło — odczyta je później. Odkodowany tekst traktuj jak zwykłą mowę gracza.
 4. **Zawinięte linie.** Wypowiedzi podzielonej na kilka linii wtyczka nie skleja — zostawia ją w oryginale.
 

@@ -214,7 +214,7 @@ test('shim montuje sie bez bledu, podwojne uruchomienie nie dubluje hookow, dzia
   const h = makeHost({ stubTimers: true });
   const s1 = loadShim(h);
   assert.ok(s1 && typeof s1.sendQuiet === 'function');
-  assert.equal(s1.version(), '1.0.5');
+  assert.equal(s1.version(), '1.0.6');
   const wrapped = h.window.Input.process_input;
   h.window.eval(shimSrc);
   assert.equal(h.window.Input.process_input, wrapped, 'drugi eval nie podmienia wrappera drugi raz');
@@ -643,7 +643,7 @@ test('ponowne wstrzykniecie po destroy zaklada swieze hooki i nie zostawia dupli
 });
 
 test('update modal: klik Pobierz zapisuje blob zawsze jako arkadia_arksylab.zip mimo wersjonowanego data.zip', async () => {
-  const blobPayload = { fakeZip: true };
+  const blobPayload = { fakeZip: true, size: 4321 };
   const zipRequests = [];
   const fetchMock = (url, opts) => {
     if (String(url).endsWith('index.json')) {
@@ -699,14 +699,14 @@ test('update modal: klik Pobierz zapisuje blob zawsze jako arkadia_arksylab.zip 
   h.dom.window.close();
 });
 
-test('update modal: blad HTTP pobierania (503) uzywa fallbacku na staly plywajacy URL i zamyka modal', async () => {
+test('update modal: blad HTTP pobierania (503) zostawia modal otwarty, bez window.open, z trybem bezposrednim linku', async () => {
   const zipRequests = [];
   const fetchMock = (url) => {
     if (String(url).endsWith('index.json')) {
       return Promise.resolve({ json: () => Promise.resolve({ version: '2.0.0', zip: 'arkadia_arksylab_2_0_0.zip' }) });
     }
     zipRequests.push(url);
-    return Promise.resolve({ ok: false, status: 503, blob: () => Promise.resolve({}) });
+    return Promise.resolve({ ok: false, status: 503, blob: () => Promise.resolve({ size: 0 }) });
   };
   const h = makeHost({ stubTimers: true, fetchMock });
   const opened = [];
@@ -715,16 +715,21 @@ test('update modal: blad HTTP pobierania (503) uzywa fallbacku na staly plywajac
   const s = loadShim(h);
   [...h.window.__timers.values()].find((t) => t.ms === 1000).fn();
   await new Promise((r) => setTimeout(r, 10));
-  const link = h.window.document.querySelector('#arkadia-arksylab-update a');
+  const link = h.window.document.querySelector('#arkadia-arksylab-update a[download]');
+  assert.equal(link.getAttribute('href'), 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip');
   link.dispatchEvent(new h.window.MouseEvent('click', { bubbles: true, cancelable: true }));
   await new Promise((r) => setTimeout(r, 20));
 
   assert.deepEqual(zipRequests, ['https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip']);
-  assert.equal(opened.length, 1, 'fallback otwiera strone pobierania');
-  assert.equal(opened[0].url, 'https://isithunzi000.github.io/www-arkadia_arksylab/arkadia_arksylab.zip',
-    'fallback tez uzywa stalej nazwy arkadia_arksylab.zip, nigdy wersjonowanej');
-  assert.equal(h.window.document.getElementById('arkadia-arksylab-update'), null, 'modal zamkniety po fallbacku');
-  assert.equal(h.window.__arkadia_update_active__, false);
+  assert.equal(opened.length, 0, 'brak window.open po bledzie HTTP');
+  assert.ok(h.window.document.getElementById('arkadia-arksylab-update'), 'modal pozostaje otwarty');
+  assert.equal(h.window.__arkadia_update_active__ !== false, true, 'wspolny lock nadal aktywny');
+
+  const ev = new h.window.MouseEvent('click', { bubbles: true, cancelable: true });
+  link.dispatchEvent(ev);
+  assert.equal(ev.defaultPrevented, false, 'kolejne klikniecie uzywa naturalnego linku bez preventDefault');
+  assert.equal(zipRequests.length, 1, 'w trybie bezposrednim brak ponownego fetch');
+  assert.equal(opened.length, 0, 'nadal zero window.open');
   s.destroy();
   h.dom.window.close();
 });

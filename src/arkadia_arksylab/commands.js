@@ -9,6 +9,8 @@ export function createCommandState(state, dialectAuto) {
   return {
     get passStateLabel() { return state.passStateLabel; },
     get colors() { return state.colors; },
+    get echo() { return state.echo; },
+    setEcho: (v) => state.setEcho(v),
     get dialectName() { return state.dialectName; },
     get dialectMode() { return state.dialectMode; },
     setPassphrase: (v) => state.setPassphrase(v),
@@ -118,6 +120,17 @@ export function runPluginCommand(argsText, deps) {
     return;
   }
 
+  if (sub && engine.matchCommand('echo', sub)) {
+    const action = engine.parseEchoArgs(tokens.slice(1));
+    if (action.action === 'error') {
+      deps.outputPrint(tr('error.unknownEchoArg', { token: action.token }));
+      return;
+    }
+    if (action.action === 'set') state.setEcho(action.enabled);
+    deps.outputPrint(tr('echo.status', { state: state.echo ? 'on' : 'off' }));
+    return;
+  }
+
   if (sub && engine.matchCommand('status', sub)) {
     const dialectLabel = deps.getDialectStatusLabel ? deps.getDialectStatusLabel() : state.dialectName;
     deps.outputPrint(tr('status.line', {
@@ -127,6 +140,7 @@ export function runPluginCommand(argsText, deps) {
       keyed: state.colors.keyed,
     }));
     if (profile.widthControl) deps.widthCommand('status');
+    deps.outputPrint(tr('echo.status', { state: state.echo ? 'on' : 'off' }));
     return;
   }
 

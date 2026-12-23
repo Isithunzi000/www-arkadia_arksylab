@@ -1,8 +1,8 @@
-// arkadia_arksylab v1.0.5 | 23-12-2026
+// arkadia_arksylab v1.0.6 | 23-12-2026
 (function () {
   'use strict';
 
-  var EXT_VERSION = '1.0.5';
+  var EXT_VERSION = '1.0.6';
   var EXT_DATE    = '23-12-2026';
 
   var win = window;
@@ -104,6 +104,7 @@
       try { v = lineHandler(clean, type); } catch (e) { v = { action: 'pass' }; }
       if (v && v.action === 'mask') return;
       if (v && v.action === 'replace' && typeof v.start === 'number' && typeof v.replacement === 'string') {
+        if (v.alsoRaw === true) pushRawToBuffer(t + '\n', type);
         printRawHtml(buildReplacementHtml(t, v), type);
         return;
       }
@@ -190,6 +191,7 @@
   function emitVerdict(rawLine, type, v) {
     if (v && v.action === 'mask') return;
     if (v && v.action === 'replace' && typeof v.start === 'number' && typeof v.replacement === 'string') {
+      if (v.alsoRaw === true) pushRawToBuffer(rawLine + '\n', type);
       printRawHtml(buildReplacementHtml(rawLine, v), type);
       return;
     }
@@ -542,14 +544,15 @@
     setStyles(msg, { fontSize: '16px', color: '#bbb', marginBottom: '6px' });
 
     var sub = doc.createElement('div');
-    sub.textContent = 'Pobierz paczkę ZIP i odśwież rozszerzenie w przeglądarce.';
+    sub.textContent = 'Zapisze się jako arkadia_arksylab.zip. Zainstaluj w chrome://extensions i odśwież stronę gry.';
     setStyles(sub, { fontSize: '12px', color: '#999', marginBottom: '24px' });
 
     var row = doc.createElement('div');
     setStyles(row, { display: 'flex', gap: '12px', justifyContent: 'center' });
 
     var link = doc.createElement('a');
-    link.href = zipUrl;
+    var zipTargetUrl = UPDATE_ZIP_URL;
+    link.href = zipTargetUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.setAttribute('download', 'arkadia_arksylab.zip');
@@ -558,21 +561,32 @@
       background: '#2a6496', color: '#fff', padding: '10px 28px', borderRadius: '4px',
       textDecoration: 'none', fontSize: '15px', cursor: 'pointer',
     });
-    function fallbackOpenZip() {
-      try { if (typeof win.open === 'function') win.open(zipUrl, '_blank', 'noopener'); } catch (e7) { /* ignore */ }
-      dismiss();
+    var directMode = false;
+    var errBox = doc.createElement('div');
+    errBox.id = UPDATE_MODAL_ID + '-error';
+    errBox.textContent = '';
+    setStyles(errBox, { fontSize: '12px', color: '#e8a0a0', marginBottom: '10px' });
+    function failToDirect() {
+      if (destroyed || dismissed) return;
+      directMode = true;
+      errBox.textContent = 'Automatyczne pobieranie nie powiodło się. Kliknij Pobierz ponownie — plik zapisze się jako arkadia_arksylab.zip.';
     }
     link.addEventListener('click', function (e) {
+      if (directMode) {
+        setTimeout(function () { dismiss(); }, 300);
+        return;
+      }
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
       try {
-        win.fetch(zipUrl, { cache: 'no-store' })
+        win.fetch(zipTargetUrl, { cache: 'no-store' })
           .then(function (r) {
             if (!r || r.ok === false || typeof r.blob !== 'function') throw new Error('http');
             return r.blob();
           })
           .then(function (blob) {
-            if (destroyed) return;
-            if (!win.URL || typeof win.URL.createObjectURL !== 'function') throw new Error('no-blob-url');
+            if (destroyed || dismissed) return;
+            if (!blob || typeof blob.size !== 'number' || blob.size <= 0) { failToDirect(); return; }
+            if (!win.URL || typeof win.URL.createObjectURL !== 'function') { failToDirect(); return; }
             var blobUrl = win.URL.createObjectURL(blob);
             var a = doc.createElement('a');
             a.href = blobUrl;
@@ -584,9 +598,9 @@
             }, 1000);
             setTimeout(function () { dismiss(); }, 300);
           })
-          .catch(fallbackOpenZip);
+          .catch(failToDirect);
       } catch (e8) {
-        fallbackOpenZip();
+        failToDirect();
       }
     });
 
@@ -638,6 +652,7 @@
     box.appendChild(msg);
     box.appendChild(sub);
     box.appendChild(row);
+    box.appendChild(errBox);
     overlay.appendChild(box);
     (doc.body || doc.documentElement).appendChild(overlay);
     updateOverlay = overlay;

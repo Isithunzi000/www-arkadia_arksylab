@@ -30,8 +30,14 @@ export const MESSAGES = {
       '  /arksylab colors open|keyed      opens the color picker\n' +
       '  /arksylab colors open|keyed <#rrggbb>   sets the color directly\n' +
       '  /arksylab colors reset           back to the defaults\n' +
+      '  /arksylab echo                   raw speech preview state\n' +
+      '  /arksylab echo on|off            show raw server line before decoded (2 lines)\n' +
       '  /arksylab status                 state\n' +
       '  /arksylab help                   this text',
+    'echo.status':
+      'Raw speech preview: {state}',
+    'error.unknownEchoArg':
+      'Unknown echo argument {token}. Valid: on, off',
     'pass.set':
       'Passphrase set for this character.',
     'pass.reset':
@@ -113,8 +119,14 @@ export const MESSAGES = {
       '  /arksylab kolory otwarte|haslowe     otwiera picker kolorow\n' +
       '  /arksylab kolory otwarte|haslowe <#rrggbb>   ustawia kolor wprost\n' +
       '  /arksylab kolory reset           przywrocenie wartosci domyslnych\n' +
+      '  /arksylab echo                   stan podgladu surowej wypowiedzi\n' +
+      '  /arksylab echo on|off            pokazuje surowa linie serwera przed odkodowana (2 linie)\n' +
       '  /arksylab status                 stan\n' +
       '  /arksylab pomoc                  ten tekst',
+    'echo.status':
+      'Podglad surowej wypowiedzi: {state}',
+    'error.unknownEchoArg':
+      'Nieznany argument echo: {token}. Dostepne: on, off',
     'pass.set':
       'Ustawiono haslo dla tej postaci.',
     'pass.reset':

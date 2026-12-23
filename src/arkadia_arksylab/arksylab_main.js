@@ -10,7 +10,7 @@ import { createWidthController } from './widthController.js';
 import { createDialectAutoController } from './dialectAuto.js';
 import { createColorsPopup } from './colorsPopup.js';
 
-export const PLUGIN_VERSION = '1.0.5';
+export const PLUGIN_VERSION = '1.0.6';
 export const PLUGIN_DESCRIPTION =
   'Sylabowy kamuflaż mowy w oficjalnym kliencie WWW: tryb otwarty i z hasłem (alias /arksylab pomoc)';
 export const PLUGIN_NAME = 'ArkSylab';
@@ -226,6 +226,7 @@ export function createArkSylabInstance(deps = {}) {
         getKey: () => state.getKey(),
         getDialectId: () => state.dialectId,
         getColors: () => state.colors,
+        getEcho: () => state.echo,
       });
     } catch {
       return { action: 'pass' };

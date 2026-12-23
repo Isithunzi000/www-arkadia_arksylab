@@ -10,6 +10,21 @@ import {
 
 const SCORE_THRESHOLD = 0.8;
 
+// Pure speech display marker carrying the dialect name (DECISIONS sec. 4).
+// Falls back to profile.markers[mode] when the dialect table entry is unknown.
+export function buildSpeechMarker(profile, mode, dialectId, tables) {
+  const fallback = mode === 'keyed' ? profile.markers.keyed : profile.markers.open;
+  const tab = Number.isInteger(dialectId) && tables && tables.byId ? tables.byId[dialectId] : null;
+  if (!tab || typeof tab.key !== 'string') return fallback;
+  const names = profile.dialectNames || {};
+  const name = names[tab.key] ?? tab.key;
+  const keyed = mode === 'keyed';
+  if (profile.locale === 'pl') {
+    return keyed ? `w ArkSylab dialekt ${name} (haslo):` : `w ArkSylab dialekt ${name}:`;
+  }
+  return keyed ? `in ArkSylab dialect ${name} (pass):` : `in ArkSylab dialect ${name}:`;
+}
+
 function orderedTables(tables, defaultDialectId) {
   const ids = [];
   if (Number.isInteger(defaultDialectId)) ids.push(defaultDialectId);
@@ -25,6 +40,8 @@ export function createCodec({ tables, profile }) {
   return {
     tables,
     profile,
+
+    buildSpeechMarker: (mode, dialectId) => buildSpeechMarker(profile, mode, dialectId, tables),
 
     maxContentBytes,
 
@@ -79,8 +96,7 @@ export function createCodec({ tables, profile }) {
       const decoded = this.decodePayload(m.payload, { key, defaultDialectId });
       if (!decoded) return { matched: false };
       const prefix = clean.slice(0, clean.length - m.payload.length);
-      const marker = decoded.mode === 'keyed'
-        ? profile.markers.keyed : profile.markers.open;
+      const marker = buildSpeechMarker(profile, decoded.mode, decoded.dialectId, tables);
       return {
         matched: true,
         line: `${prefix}${marker} ${decoded.text}`,
