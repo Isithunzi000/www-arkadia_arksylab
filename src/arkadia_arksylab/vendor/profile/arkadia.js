@@ -3,6 +3,7 @@
 // literals are wire constants of the Arkadia deployment (DECISIONS).
 
 import { validateWidthControl } from '../width.js';
+import { ARKADIA_ADVERBS } from './arkadia-adverbs.js';
 
 export const arkadiaProfile = Object.freeze({
   name: 'arkadia',
@@ -53,6 +54,14 @@ export const arkadiaProfile = Object.freeze({
   // and the carriers that accept an optional `[jak]` adverb slot.
   locale: 'pl',
   adverbCarriers: Object.freeze(['ppowiedz', 'pkrzyknij', '"']),
+  // 1.3.0 core speech parser: full sorted adverb vocabulary (1274 ASCII entries),
+  // minimum 1-word abbreviation length, dot token suppressing the default
+  // adverb, and carriers where a matched adverb falls back to plain text
+  // when nothing follows (`pkrzyknij` requires non-empty text after adverb).
+  adverbs: ARKADIA_ADVERBS,
+  adverbMinAbbrLength: 3,
+  adverbNoneToken: '.',
+  adverbOptionalCarriers: Object.freeze(['ppowiedz', '"']),
 
   // screen width management (DECISIONS sec. 2): auto sets `opcje szerokosc 0`
   // on session start; width != 0 lets the server wrap long speech lines.

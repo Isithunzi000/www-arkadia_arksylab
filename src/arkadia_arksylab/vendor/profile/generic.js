@@ -6,7 +6,7 @@
 import { validateWidthControl } from '../width.js';
 
 export function createGenericProfile(overrides = {}) {
-  const { widthControl = null, ...rest } = overrides;
+  const { widthControl = null, adverbs = null, ...rest } = overrides;
   return Object.freeze({
     name: 'generic',
     carrierCommands: Object.freeze(['whisper', 'say', 'psay', 'shout', 'pshout', "'", '"']),
@@ -29,8 +29,15 @@ export function createGenericProfile(overrides = {}) {
     charInfoSource: Object.freeze({ type: 'gmcp', request: 'char.info' }),
     locale: 'en',
     adverbCarriers: Object.freeze(['psay', 'pshout', '"']),
+    // Empty by default: on unknown hosts the parser never cuts words from text.
+    adverbs: Object.freeze([]),
+    adverbMinAbbrLength: 3,
+    adverbNoneToken: null,
+    adverbOptionalCarriers: Object.freeze(['"']),
     command: '/arksylab',
     ...rest,
+    // Copy and sort overrides.adverbs without mutating the caller array.
+    adverbs: adverbs === null ? Object.freeze([]) : Object.freeze([...adverbs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))),
     // null by default on unknown hosts: width feature hidden and inert.
     widthControl: validateWidthControl(widthControl),
   });

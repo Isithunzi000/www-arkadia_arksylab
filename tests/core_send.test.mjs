@@ -164,8 +164,8 @@ test('ppowiedz i " przyslowek tylko przed do lub jako reszta mowy; pkrzyknij prz
   assert.equal(decodeTail(sent[0], 'ppowiedz wesolo do karczmarza ').dec.text, 'czesc z przyslowkiem');
   assert.equal(decodeTail(sent[1], 'ppowiedz do karczmarza ').dec.text, 'bez przyslowka');
   assert.equal(decodeTail(sent[2], '" wesolo do karczmarza ').dec.text, 'przez cudzyslow');
-  assert.equal(decodeTail(sent[3], 'ppowiedz ').dec.text, 'wesolo proba bez do');
-  assert.equal(decodeTail(sent[4], 'ppowiedz ').dec.text, 'spokojnie radosnie do karczmarza zly przyslowek');
+  assert.equal(decodeTail(sent[3], 'ppowiedz wesolo ').dec.text, 'proba bez do');
+  assert.equal(decodeTail(sent[4], 'ppowiedz spokojnie ').dec.text, 'radosnie do karczmarza zly przyslowek');
   assert.equal(decodeTail(sent[5], 'pkrzyknij wesolo ').dec.text, 'proba jeden');
   assert.equal(printed.length, 0);
 
@@ -236,15 +236,18 @@ test('separatory ; i # w odbiorcy lub przyslowku sa odmawiane lokalnie bez wywol
     assert.deepEqual(decideSend(args, 'open', deps), { kind: 'refuse', message: TARGET_REFUSAL_MSG });
   }
   for (const args of ['ppowiedz wes;olo do karczmarza tresc', 'pkrzyknij wes#olo tresc', '"wes#olo do karczmarza tresc']) {
-    assert.deepEqual(decideSend(args, 'open', deps), { kind: 'refuse', message: NO_CONTENT_MSG });
-    assert.deepEqual(decideSend(args, 'keyed', deps), { kind: 'refuse', message: NO_CONTENT_MSG });
+    const d = decideSend(args, 'open', deps);
+    assert.equal(d.kind, 'game', args);
+    assert.equal(d.adverb, null);
+    assert.equal(d.recipient, null);
   }
+  assert.equal(keyCalls(), 0, 'open mode never fetches key');
   for (const c of ['as szepnij karcz;krzyknij tresc', 'as ppowiedz wes;olo do karczmarza tresc']) {
     assert.equal(createAsAshHandler(deps)(c), true);
   }
-  assert.equal(sent.length, 0);
+  assert.equal(sent.length, 1);
   assert.equal(keyCalls(), 0);
-  assert.ok(printed.length >= 2);
+  assert.equal(printed.length, 1);
 });
 
 test('gole as/ash, puste i biale znaki daja NO_CONTENT_MSG', () => {
@@ -273,16 +276,19 @@ test('do case-insensitive na pozycjach 0 i 1 (nie trafia do mowy publicznej bez 
     assert.equal(d.recipient, 'do karczmarza');
     assert.equal(decodeTail(d.command, prefix).dec.text, 'tresc');
   }
-  for (const [args, prefix, adv, rec] of [
-    ['ppowiedz DO karczmarza tresc', 'ppowiedz do karczmarza ', null, 'do karczmarza'],
-    ['ppowiedz Wesolo DO karczmarza tresc', 'ppowiedz Wesolo do karczmarza ', 'Wesolo', 'do karczmarza'],
-    ['" Wesolo Do karczmarza tresc', '" Wesolo do karczmarza ', 'Wesolo', 'do karczmarza'],
+  for (const [args, prefix, adv, rec, body] of [
+    ['ppowiedz DO karczmarza tresc', 'ppowiedz do karczmarza ', null, 'do karczmarza', 'tresc'],
+    ['ppowiedz wesolo DO karczmarza tresc', 'ppowiedz wesolo do karczmarza ', 'wesolo', 'do karczmarza', 'tresc'],
+    ['" wesolo Do karczmarza tresc', '" wesolo do karczmarza ', 'wesolo', 'do karczmarza', 'tresc'],
+    ['ppowiedz Wesolo DO karczmarza tresc', 'ppowiedz ', null, null, 'Wesolo DO karczmarza tresc'],
+    ['" Wesolo Do karczmarza tresc', '" ', null, null, 'Wesolo Do karczmarza tresc'],
   ]) {
     const d = decideSend(args, 'open', deps);
     assert.equal(d.kind, 'game', args);
-    assert.equal(d.adverb, adv);
-    assert.equal(d.recipient, rec);
-    assert.equal(decodeTail(d.command, prefix).dec.text, 'tresc');
+    assert.equal(d.adverb, adv, args);
+    assert.equal(d.recipient, rec, args);
+    assert.equal(d.text, body, args);
+    assert.equal(decodeTail(d.command, prefix).dec.text, body);
   }
 });
 
@@ -331,7 +337,7 @@ test('rdzenie w www: wielowyrazowy odmieniony opis z desc dobierany synchroniczn
   assert.equal(d.recipient, 'do wielkouchego cichego elfa');
 
   const spaced = decideSend('szepnij Wielkouchemu  cichemu Elfowi   halo swiat', 'open', deps);
-  assert.equal(spaced.recipient, 'Wielkouchemu  cichemu Elfowi');
+  assert.equal(spaced.recipient, 'Wielkouchemu cichemu Elfowi');
   assert.equal(spaced.text, 'halo swiat');
 
   const twoStar = decideSend('szepnij staremu karczmarzowi halo', 'open', deps);

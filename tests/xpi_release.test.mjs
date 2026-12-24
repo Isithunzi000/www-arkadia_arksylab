@@ -45,7 +45,7 @@ test('release: make_release_zip tworzy tylko deterministyczny zip (bez .xpi) z r
   }
   assert.ok(!names.some((n) => n.includes('__pycache__') || n.endsWith('.pyc')), 'smieci pycache w zipie');
   const vendorJs = names.filter((n) => n.startsWith(`${PKG}/vendor/`) && n.endsWith('.js'));
-  assert.equal(vendorJs.length, 12, `oczekiwano 12 plikow vendor, jest ${vendorJs.length}`);
+  assert.equal(vendorJs.length, 15, `oczekiwano 15 plikow vendor, jest ${vendorJs.length}`);
 
   const man = JSON.parse(execFileSync('unzip', ['-p', zip, `${PKG}/manifest.json`], { encoding: 'utf8' }));
   assert.equal(man.version, '1.2.3');

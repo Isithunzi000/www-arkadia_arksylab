@@ -29,9 +29,9 @@ function patternMatches(pattern, relPath) {
   });
 }
 
-test('manifest: MV3, wersja 1.0.9, blok gecko dla Firefox i Pages', () => {
+test('manifest: MV3, wersja 1.0.10, blok gecko dla Firefox i Pages', () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '1.0.9');
+  assert.equal(manifest.version, '1.0.10');
   assert.equal(typeof manifest.name, 'string');
   assert.ok(manifest.name.length > 0);
   assert.equal(manifest.description, 'Sylabowy kamuflaż mowy w oficjalnym kliencie WWW: tryb otwarty i z hasłem (alias /arksylab pomoc)');
@@ -84,7 +84,7 @@ test('manifest: host_permissions i web_accessible_resources pokrywaja kazdy plik
   assert.ok(jsFiles.includes('arksylab_loader.js'));
   assert.ok(jsFiles.includes('arksylab_shim.js'));
   assert.ok(jsFiles.includes('engine.js'));
-  assert.ok(jsFiles.filter((f) => f.startsWith('vendor/')).length === 12);
+  assert.ok(jsFiles.filter((f) => f.startsWith('vendor/')).length === 15);
 
   for (const f of jsFiles) {
     assert.ok(patterns.some((p) => patternMatches(p, f)), `plik ${f} nie jest pokryty w web_accessible_resources`);

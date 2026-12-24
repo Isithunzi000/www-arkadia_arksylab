@@ -18,10 +18,13 @@ const EXPECTED_KEYS = [
   'vendor/frame.js',
   'vendor/index.js',
   'vendor/messages.js',
+  'vendor/profile/arkadia-adverbs.js',
   'vendor/profile/arkadia.js',
   'vendor/profile/generic.js',
   'vendor/sendcheck.js',
+  'vendor/speechparse.js',
   'vendor/syllables.js',
+  'vendor/targetparse.js',
   'vendor/width.js',
 ];
 
@@ -45,18 +48,18 @@ function listVendorJs(dir) {
   return out.sort();
 }
 
-test('LIBRARY-PIN.json pins exact frozen v1.2.0 coordinates', () => {
+test('LIBRARY-PIN.json pins exact frozen v1.3.0 coordinates', () => {
   const pin = readPin();
   assert.equal(pin.schemaVersion, 1);
   assert.equal(pin.library.name, 'arksylab-js');
   assert.equal(pin.library.repo, 'Isithunzi000/arksylab-js');
-  assert.equal(pin.library.tag, 'v1.2.0');
-  assert.equal(pin.library.commit, '6b4116b8b8728d6f5c7ddc34948844f6403f209f');
-  assert.equal(pin.library.tarball, 'https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.2.0');
-  assert.equal(pin.library.tarballSha256, '6f84162b4450acbe5075364aa5166d54a0b3180ce3f7787faa2f0d0015f8e42a');
+  assert.equal(pin.library.tag, 'v1.3.0');
+  assert.equal(pin.library.commit, '43d8e1ca8f8389f79d0568fc621c944ba6946368');
+  assert.equal(pin.library.tarball, 'https://codeload.github.com/Isithunzi000/arksylab-js/tar.gz/refs/tags/v1.3.0');
+  assert.equal(pin.library.tarballSha256, '095f5ae3b4d0fda2b99ccd9bc08059f98bce5640887b639333da96a8adf4de97');
 });
 
-test('pin contains exactly the 12 expected library .js files with member hashes', () => {
+test('pin contains exactly the 15 expected library .js files with member hashes', () => {
   const pin = readPin();
   assert.deepEqual(Object.keys(pin.files).sort(), EXPECTED_KEYS);
   for (const [key, entry] of Object.entries(pin.files)) {

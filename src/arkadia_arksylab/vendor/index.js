@@ -115,6 +115,8 @@ export * from './syllables.js';
 export * from './detect.js';
 export * from './messages.js';
 export * from './sendcheck.js';
+export * from './speechparse.js';
+export * from './targetparse.js';
 export * from './commands.js';
 export * from './width.js';
 export { arkadiaProfile } from './profile/arkadia.js';
