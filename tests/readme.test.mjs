@@ -13,9 +13,9 @@ function readReadme() {
   return fs.readFileSync(p, 'utf8');
 }
 
-test('README: wersja zgodna z manifestem i wymagane sekcje instalacji Chrome i Firefoksa', () => {
+test('README: bez numeru wersji w tresci oraz z wymaganymi sekcjami instalacji Chrome i Firefoksa', () => {
   const r = readReadme();
-  assert.ok(r.includes(`Wersja: **${man.version}**`), 'brak Wersja: **' + man.version + '**');
+  assert.ok(!r.includes(man.version) && !r.includes('Wersja:'), 'README nie moze podawac numeru wersji');
   for (const h of [
     '## Instalacja (Chrome)',
     '## Aktualizacja (Chrome)',

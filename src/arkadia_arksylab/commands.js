@@ -61,8 +61,7 @@ export function runPluginCommand(argsText, deps) {
   if (sub && engine.matchCommand('dialect', sub)) {
     const arg = (tokens[1] ?? '').toLowerCase();
     if (!arg || arg === 'auto') {
-      const info = deps.onDialectAuto();
-      deps.outputPrint(tr('dialect.auto', { dialect: info.dialectName }));
+      deps.onDialectAuto();
       return;
     }
     const r = state.setDialectManual(arg);

@@ -112,14 +112,19 @@ test('dialekt: reczny wybor kasuje timer auto (cancelPending), bledny nie kasuje
   assert.equal(s.printed[s.printed.length - 1],
     engine.translate('error.unknownDialect', { valid: 'auto, czlowiek, elf, polelf, ogr, gnom, krasnolud, halfling, mutant' }, 'pl'));
 
+  const printedBeforeAuto = s.printed.length;
   h('/arksylab dialekt');
   assert.equal(s.autoCalls, 1);
   assert.equal(s.state.dialectMode, 'auto');
   assert.equal(s.state.race, 'gnom');
-  assert.equal(s.printed[s.printed.length - 1], engine.translate('dialect.auto', { dialect: 'gnom' }, 'pl'));
+  assert.equal(s.printed.length, printedBeforeAuto, 'komenda auto nie drukuje sama - komunikaty naleza do kontrolera');
+  runPluginCommand('dialekt auto', s.deps);
+  assert.equal(s.autoCalls, 2, 'bezposrednie wywolanie komendy auto rowniez tylko deleguje');
+  assert.equal(s.printed.length, printedBeforeAuto);
 
   h('/arksylab dialect auto');
-  assert.equal(s.autoCalls, 2);
+  assert.equal(s.autoCalls, 3);
+  assert.equal(s.printed.length, printedBeforeAuto);
   assertCleanOutput(s.printed);
 });
 
@@ -211,4 +216,29 @@ test('wyjatek wewnatrz komendy jest lapany i wypisuje staly komunikat bledu, han
   assert.equal(h('/arksylab status'), true);
   assert.deepEqual(s.printed, ['Błąd komendy ArkSylab.']);
   assert.equal(h('powiedz normalnie'), false);
+});
+
+test('dialekt auto z prawdziwym kontrolerem drukuje dokladnie jeden dialect.set z kontrolera, bez dublowania z komendy', async () => {
+  const { createDialectAutoController } = await import('../src/arkadia_arksylab/dialectAuto.js');
+  const store = {
+    data: new Map(),
+    get(k, d) { return this.data.has(k) ? this.data.get(k) : d; },
+    set(k, v) { this.data.set(k, v); },
+    remove(k) { this.data.delete(k); },
+  };
+  const state = createCharacterState({ store, deriveKeyFn: () => new Uint8Array(32).fill(1) });
+  const printed = [];
+  const clock = { setTimeout() { return 1; }, clearTimeout() {} };
+  const ctrl = createDialectAutoController({
+    state, clock, getMirrorRace: () => 'elf', requestGmcp: () => true, outputPrint: t => printed.push(t),
+  });
+  const commandState = createCommandState(state, ctrl);
+  const deps = {
+    state: commandState, outputPrint: t => printed.push(t), openColors() {}, widthCommand() {},
+    onDialectAuto: () => ctrl.requestAuto(),
+  };
+  runPluginCommand('dialekt auto', deps);
+  assert.deepEqual(printed, [engine.translate('dialect.set', { dialect: 'elf' }, 'pl')]);
+  ctrl.destroy();
+  state.dispose();
 });

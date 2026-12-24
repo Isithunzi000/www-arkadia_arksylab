@@ -19,7 +19,6 @@ export function createDialectAutoController(deps) {
   let timer = null;
   let started = false;
   let destroyed = false;
-  let fallbackWarned = false;
   let unsubscribe = null;
 
   const clearTimer = () => {
@@ -35,9 +34,14 @@ export function createDialectAutoController(deps) {
 
   const isKnownRace = (race) => typeof race === 'string' && Object.hasOwn(profile.raceToDialectKey, race);
 
-  const warnFallbackOnce = () => {
-    if (fallbackWarned || destroyed) return;
-    fallbackWarned = true;
+  const printSetDialect = (dialectName) => {
+    if (destroyed) return;
+    const msg = engine.translate('dialect.set', { dialect: dialectName }, profile.locale);
+    if (msg) deps.outputPrint(msg);
+  };
+
+  const warnFallback = () => {
+    if (destroyed) return;
     const fbName = profile.dialectNames[profile.fallbackDialectKey] ?? 'czlowiek';
     const msg = engine.translate('dialect.fallback', { dialect: fbName }, profile.locale);
     if (msg) deps.outputPrint(msg);
@@ -45,7 +49,7 @@ export function createDialectAutoController(deps) {
 
   const applyFallback = () => {
     state.setDialectRace(null);
-    warnFallbackOnce();
+    warnFallback();
   };
 
   const beginRequest = () => {
@@ -68,8 +72,13 @@ export function createDialectAutoController(deps) {
     if (state.dialectMode !== 'auto') return;
     const race = payload && typeof payload === 'object' ? payload.race : undefined;
     if (isKnownRace(race)) {
-      state.setDialectRace(race);
+      const hadTimer = timer !== null;
+      const prevId = state.dialectId;
+      const resolved = state.setDialectRace(race);
       clearTimer();
+      if (hadTimer || resolved.dialectId !== prevId) {
+        printSetDialect(resolved.dialectName);
+      }
       return;
     }
     if (timer !== null) {
@@ -86,10 +95,14 @@ export function createDialectAutoController(deps) {
         const u = deps.subscribeGmcpInfo(onCharInfo);
         if (typeof u === 'function') unsubscribe = u;
       }
-      if (state.dialectMode !== 'auto') return;
+      if (state.dialectMode !== 'auto') {
+        printSetDialect(state.dialectName);
+        return;
+      }
       const mr = safeMirrorRace();
       if (isKnownRace(mr)) {
-        state.setDialectRace(mr);
+        const resolved = state.setDialectRace(mr);
+        printSetDialect(resolved.dialectName);
         return;
       }
       beginRequest();
@@ -101,6 +114,7 @@ export function createDialectAutoController(deps) {
       if (isKnownRace(mr)) {
         clearTimer();
         const resolved = state.setDialectRace(mr);
+        printSetDialect(resolved.dialectName);
         return { dialectId: resolved.dialectId, dialectName: resolved.dialectName };
       }
       beginRequest();

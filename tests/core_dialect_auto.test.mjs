@@ -27,8 +27,8 @@ function makeClock() {
   };
 }
 
-function makeEnv(initialRace, profileOverride) {
-  const storeMap = new Map();
+function makeEnv(initialRace, profileOverride, sharedStoreMap = new Map()) {
+  const storeMap = sharedStoreMap;
   const store = {
     get: (k, d) => (storeMap.has(k) ? storeMap.get(k) : d),
     set: (k, v) => storeMap.set(k, v),
@@ -49,13 +49,13 @@ function makeEnv(initialRace, profileOverride) {
     ...(profileOverride ? { profile: profileOverride } : {}),
   };
   return {
-    deps, state, clock, printed, requests,
+    deps, state, clock, printed, requests, storeMap,
     emitInfo(payload) { for (const fn of [...listeners]) fn(payload); },
     listenerCount: () => listeners.size,
   };
 }
 
-test('auto z znana rasa z lustra: natychmiast bez zadania GMCP, timera i komunikatow', () => {
+test('auto z znana rasa z lustra na starcie: dialect.set raz, bez zadania GMCP i timera, powtorzona rasa w tle milczy', () => {
   const env = makeEnv('elf');
   const ctrl = createDialectAutoController(env.deps);
   ctrl.start();
@@ -63,29 +63,35 @@ test('auto z znana rasa z lustra: natychmiast bez zadania GMCP, timera i komunik
   assert.equal(env.state.dialectMode, 'auto');
   assert.equal(env.requests.length, 0);
   assert.equal(env.clock.activeCount(), 0);
-  assert.equal(env.printed.length, 0);
+  assert.deepEqual(env.printed, [engine.translate('dialect.set', { dialect: 'elf' }, 'pl')]);
+  env.emitInfo({ race: 'elf' });
+  assert.equal(env.printed.length, 1);
   ctrl.destroy();
   env.state.dispose();
 });
 
-test('leniwe zadanie przy braku lustra rozwiazuje sie na char.info i kasuje timer bez komunikatow', () => {
-  const env = makeEnv(undefined);
-  const ctrl = createDialectAutoController(env.deps);
-  ctrl.start();
-  assert.deepEqual(env.requests, ['char.info']);
-  assert.equal(env.clock.activeCount(), 1);
-  env.emitInfo({ race: 'polelf' });
-  assert.equal(env.state.dialectId, 4);
-  assert.equal(env.state.race, 'polelf');
-  assert.equal(env.clock.activeCount(), 0);
-  assert.equal(env.printed.length, 0);
-  env.clock.advance(10000);
-  assert.equal(env.printed.length, 0);
-  ctrl.destroy();
-  env.state.dispose();
+test('brak lustra: brak komunikatu w oczekiwaniu, odpowiedz w oknie 3 s zawsze daje dialect.set takze przy czlowiek 0 -> 0', () => {
+  for (const [race, wantId, wantName] of [['polelf', 4, 'polelf'], ['czlowiek', 0, 'czlowiek']]) {
+    const env = makeEnv(undefined);
+    const ctrl = createDialectAutoController(env.deps);
+    ctrl.start();
+    assert.deepEqual(env.requests, ['char.info']);
+    assert.equal(env.clock.activeCount(), 1);
+    assert.equal(env.printed.length, 0, 'brak komunikatu pending przy uzbrojonym timerze');
+    env.emitInfo({ race });
+    assert.equal(env.state.dialectId, wantId);
+    assert.equal(env.state.race, race);
+    assert.equal(env.clock.activeCount(), 0);
+    assert.deepEqual(env.printed, [engine.translate('dialect.set', { dialect: wantName }, 'pl')]);
+    env.clock.advance(10000);
+    assert.equal(env.printed.length, 1);
+    ctrl.destroy();
+    env.state.dispose();
+  }
 });
 
-test('timeout bez odpowiedzi daje fallback czlowiek (id 0) i dokladnie jeden komunikat dialect.fallback', () => {
+test('timeout i ponowna proba reczna: kazdy timeout daje dialect.fallback, a pozna rasa tylko przy zmianie dialectId', () => {
+  const fb = engine.translate('dialect.fallback', { dialect: 'czlowiek' }, 'pl');
   const env = makeEnv(undefined);
   const ctrl = createDialectAutoController(env.deps);
   ctrl.start();
@@ -96,29 +102,47 @@ test('timeout bez odpowiedzi daje fallback czlowiek (id 0) i dokladnie jeden kom
   assert.equal(env.state.dialectName, 'czlowiek');
   assert.equal(env.state.dialectKey, 'human');
   assert.equal(env.clock.activeCount(), 0);
-  assert.equal(env.printed.length, 1);
-  assert.equal(env.printed[0], engine.translate('dialect.fallback', { dialect: 'czlowiek' }, 'pl'));
+  assert.deepEqual(env.printed, [fb]);
+
   env.clock.advance(10000);
-  assert.equal(env.printed.length, 1);
+  assert.deepEqual(env.printed, [fb], 'jednorazowy timer nie drukuje powtornie sam z siebie');
+
+  const infoRetry = ctrl.requestAuto();
+  assert.equal(infoRetry.dialectId, 0);
+  assert.equal(infoRetry.pending, undefined);
+  assert.equal(env.printed.length, 1, 'ponowiona proba przed wynikiem milczy');
+  env.clock.advance(3000);
+  assert.deepEqual(env.printed, [fb, fb], 'druga nieudana proba wypisuje fallback ponownie');
+
+  env.emitInfo({ race: 'nieznana_rasa_testowa' });
+  env.emitInfo({ race: 'czlowiek' });
+  assert.equal(env.printed.length, 2, 'po fallbacku bez timera rasa nieznana ani ta sama 0 -> 0 nie drukuja');
+
+  env.emitInfo({ race: 'elf' });
+  assert.equal(env.state.dialectId, 1);
+  assert.deepEqual(env.printed, [fb, fb, engine.translate('dialect.set', { dialect: 'elf' }, 'pl')]);
+  env.emitInfo({ race: 'elf' });
+  assert.equal(env.printed.length, 3);
   ctrl.destroy();
   env.state.dispose();
 });
 
-test('nieznana rasa w odpowiedzi GMCP przy uzbrojonym timerze daje fallback, bez timera jest ignorowana bez komunikatu', () => {
+test('nieznana rasa lub nieobiektowa ladunek char.info przy uzbrojonym timerze daje jeden fallback', () => {
   const env = makeEnv(undefined);
   const ctrl = createDialectAutoController(env.deps);
   ctrl.start();
-  env.emitInfo({ race: 'nieznana_rasa_testowa' });
+  env.emitInfo(null);
   assert.equal(env.state.dialectId, 0);
   assert.equal(env.clock.activeCount(), 0);
   assert.equal(env.printed.length, 1);
+  assert.equal(env.printed[0], engine.translate('dialect.fallback', { dialect: 'czlowiek' }, 'pl'));
   env.emitInfo({ race: 'inna_nieznana' });
-  assert.equal(env.printed.length, 1, 'bez uzbrojonego timera spoznione smieci nie wypisuja kolejnych komunikatow');
+  assert.equal(env.printed.length, 1, 'bez uzbrojonego timera pozne pakiety nie wypisuja komunikatow');
   ctrl.destroy();
   env.state.dispose();
 });
 
-test('reczny wybor wygrywa z auto: cancelPending kasuje timer i spozniona rasa GMCP nie nadpisuje wyboru', () => {
+test('reczny wybor wygrywa z auto: cancelPending kasuje timer i spozniona rasa GMCP nie nadpisuje wyboru ani nie drukuje', () => {
   const env = makeEnv(undefined);
   const ctrl = createDialectAutoController(env.deps);
   ctrl.start();
@@ -134,23 +158,52 @@ test('reczny wybor wygrywa z auto: cancelPending kasuje timer i spozniona rasa G
   env.state.dispose();
 });
 
-test('requestAuto korzysta z lustra lub wysyla swieze zadanie, a destroy odpina listener i timer', () => {
+test('zapisany tryb manual na starcie: jeden komunikat dialect.set z biezacym dialektem i zero reakcji na rase z gry', () => {
+  const shared = new Map();
+  const env1 = makeEnv(undefined, undefined, shared);
+  env1.state.setDialectManual('elf');
+  env1.state.dispose();
+
+  const env = makeEnv('gnom', undefined, shared);
+  const ctrl = createDialectAutoController(env.deps);
+  ctrl.start();
+  assert.equal(env.state.dialectMode, 'manual');
+  assert.equal(env.state.dialectId, 1);
+  assert.equal(env.requests.length, 0);
+  assert.equal(env.clock.activeCount(), 0);
+  assert.deepEqual(env.printed, [engine.translate('dialect.set', { dialect: 'elf' }, 'pl')]);
+  env.emitInfo({ race: 'gnom' });
+  assert.equal(env.state.dialectId, 1);
+  assert.equal(env.printed.length, 1);
+  ctrl.destroy();
+  env.state.dispose();
+});
+
+test('requestAuto korzysta z lustra (jeden dialect.set, bez pending) lub wysyla zadanie; po destroy milczy i sprzata zasoby', () => {
   const env = makeEnv('krasnolud');
   const ctrl = createDialectAutoController(env.deps);
   const info = ctrl.requestAuto();
   assert.equal(env.state.dialectMode, 'auto');
   assert.equal(env.state.dialectId, 3);
   assert.equal(info.dialectId, 3);
+  assert.equal(info.dialectName, 'krasnolud');
+  assert.equal(info.pending, undefined);
+  assert.deepEqual(env.printed, [engine.translate('dialect.set', { dialect: 'krasnolud' }, 'pl')]);
   assert.equal(env.requests.length, 0);
   ctrl.destroy();
   assert.equal(env.clock.activeCount(), 0);
   assert.equal(env.listenerCount(), 0);
+  const after = ctrl.requestAuto();
+  assert.equal(after.dialectId, 3);
+  assert.equal(env.printed.length, 1, 'kontroler po destroy nic nie wypisuje');
   env.state.dispose();
 
   const env2 = makeEnv(undefined);
   const ctrl2 = createDialectAutoController(env2.deps);
   const info2 = ctrl2.requestAuto();
   assert.equal(info2.dialectId, 0);
+  assert.equal(info2.pending, undefined);
+  assert.equal(env2.printed.length, 0);
   assert.deepEqual(env2.requests, ['char.info']);
   assert.equal(env2.clock.activeCount(), 1);
   ctrl2.destroy();
@@ -166,7 +219,7 @@ test('integracja kompozycji z commands.js: setDialectManual przez commandState k
   const cs = createCommandState(env.state, ctrl);
   const r = cs.setDialectManual('elf');
   assert.equal(r.ok, true);
-  assert.equal(env.clock.activeCount(), 0, 'timer kasowany natychmiast przez kompozycje komend');
+  assert.equal(env.clock.activeCount(), 0);
   env.emitInfo({ race: 'gnom' });
   assert.equal(env.state.dialectId, 1);
   assert.equal(env.printed.length, 0);
@@ -175,13 +228,17 @@ test('integracja kompozycji z commands.js: setDialectManual przez commandState k
 });
 
 test('profil bez charInfoSource gmcp lub rzucajace lustro przechodzi bezpiecznie do fallbacku bez zawieszenia', () => {
-  const env = makeEnv(undefined, { ...profile, charInfoSource: Object.freeze({ type: 'none' }) });
+  const profNone = { ...profile, charInfoSource: Object.freeze({ type: 'none' }) };
+  const env = makeEnv(undefined, profNone);
   const ctrl = createDialectAutoController(env.deps);
   assert.doesNotThrow(() => ctrl.start());
   assert.equal(env.state.dialectId, 0);
   assert.equal(env.clock.activeCount(), 0);
   assert.equal(env.requests.length, 0);
   assert.equal(env.printed.length, 1);
+  assert.equal(env.printed[0], engine.translate('dialect.fallback', { dialect: 'czlowiek' }, 'pl'));
+  ctrl.requestAuto();
+  assert.equal(env.printed.length, 2, 'reczna proba auto przy profilu bez gmcp ponownie raportuje fallback');
   ctrl.destroy();
   env.state.dispose();
 
@@ -189,7 +246,8 @@ test('profil bez charInfoSource gmcp lub rzucajace lustro przechodzi bezpiecznie
   env2.deps.getMirrorRace = () => { throw new Error('mirror broken'); };
   const ctrl2 = createDialectAutoController(env2.deps);
   assert.doesNotThrow(() => ctrl2.start());
-  assert.deepEqual(env2.requests, ['char.info'], 'uszkodzone lustro traktowane jak brak rasy w lustrze');
+  assert.deepEqual(env2.requests, ['char.info']);
+  assert.equal(env2.printed.length, 0);
   ctrl2.destroy();
   env2.state.dispose();
 });
