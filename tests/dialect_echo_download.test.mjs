@@ -102,31 +102,31 @@ function makeStateEnv() {
   };
 }
 
-test('state: echo domyslnie false, per postac, zapisane i przeladowane przy zmianie postaci', () => {
+test('state: echo domyslnie true dla braku klucza, jawny off per postac wygrywa i przeladowuje sie', () => {
   const env = makeStateEnv();
   assert.equal(STORAGE_KEYS.echo, 'echo');
+  assert.equal(env.state.echo, true, 'postać A bez zapisanego klucza echo ma domyślne true');
+  assert.equal(env.perChar.get('A').has('echo'), false, 'odczyt domyślnego nie zapisuje klucza echo w localStorage');
+
+  env.state.setEcho(false);
   assert.equal(env.state.echo, false);
-  assert.equal(env.state.setEcho(true), true);
-  assert.equal(env.state.echo, true);
-  assert.equal(env.perChar.get('A').get('echo'), true);
+  assert.equal(env.perChar.get('A').get('echo'), false);
 
   env.switchTo('B');
-  assert.equal(env.state.echo, false, 'postać B nie odziedziczyła echo postaci A');
-  assert.equal(env.state.setEcho(true), true);
-  env.state.setEcho(false);
-  assert.equal(env.state.echo, false);
+  assert.equal(env.state.echo, true, 'postać B bez własnego zapisu ma domyślne true i nie dziedziczy off z A');
+
+  env.state.setEcho(true);
+  assert.equal(env.perChar.get('B').get('echo'), true);
 
   env.switchTo('A');
-  assert.equal(env.state.echo, true, 'po powrocie do postaci A echo wraca z magazynu');
-  env.state.setEcho(false);
-  assert.equal(env.perChar.get('A').get('echo'), false);
+  assert.equal(env.state.echo, false, 'powrót do postaci A przywraca jawnie zapisane echo off mimo domyślnego true');
 });
 
 test('commands: /arksylab echo status/on/off/blad, wiersz w status i sekcja w pomocy', () => {
   const env = makeStateEnv();
   const printed = [];
   const commandState = createCommandState(env.state, { cancelPending() {} });
-  assert.equal(commandState.echo, false);
+  assert.equal(commandState.echo, true);
   assert.equal(typeof commandState.setEcho, 'function');
 
   const deps = {
@@ -138,7 +138,11 @@ test('commands: /arksylab echo status/on/off/blad, wiersz w status i sekcja w po
   };
 
   runPluginCommand('echo', deps);
-  assert.ok(printed.at(-1).includes('off'), 'bez argumentu pokazuje off: ' + printed.at(-1));
+  assert.ok(printed.at(-1).includes('on'), 'bez argumentu pokazuje domyślne on: ' + printed.at(-1));
+
+  runPluginCommand('echo off', deps);
+  assert.equal(env.state.echo, false);
+  assert.ok(printed.at(-1).includes('off'));
 
   runPluginCommand('echo on', deps);
   assert.equal(env.state.echo, true);
@@ -334,7 +338,7 @@ test('update modal: pusty blob (size 0) i odrzucone fetch nie zamykaja modala, n
 
 // --- Pelna integracja plugin + shim: echo off = 1 linia, echo on = raw + decoded ---
 
-test('integracja www: /arksylab echo off daje 1 linie z markerem dialektu, echo on daje surowa linie i pod nia odkodowana', async () => {
+test('integracja www: domyslne echo on daje surowa i odkodowana linie, echo off daje 1 linie z markerem', async () => {
   const h = createWwwHost();
   h.window.eval(shimSrc);
   const mod = await import(mainUrl);
@@ -345,28 +349,28 @@ test('integracja www: /arksylab echo off daje 1 linie z markerem dialektu, echo 
     const rawLine = `Mowisz: ${enc.wire}`;
 
     h.typeInput('/arksylab echo');
-    assert.ok(h.outText().includes('off'), 'poczatkowy stan echo off');
+    assert.ok(h.outText().includes('on'), 'poczatkowy stan echo to domyslne on');
 
+    const r1 = h.outText().length;
     h.sendMsgs('comm', `${rawLine}\n`);
-    let out = h.outText();
-    assert.ok(out.includes('Mowisz: w ArkSylab dialekt gnom: slychac mnie dobrze'), 'off: dekodowana linia z markerem: ' + out);
-    assert.ok(!out.includes(enc.wire.split(' ')[0] + ' '), 'off: brak surowych sylab na ekranie');
-
-    h.typeInput('/arksylab echo on');
-    const before = h.outText().length;
-    h.sendMsgs('comm', `${rawLine}\n`);
-    const divs = [...h.window.document.querySelectorAll('#main_out .output_msg')].map((d) => d.textContent);
-    const joinedAfter = divs.join('\n');
-    assert.ok(joinedAfter.includes(enc.wire), 'on: surowe sylaby widoczne na ekranie');
-    const idxRaw = joinedAfter.indexOf(rawLine.slice(0, 30));
-    const idxDec = joinedAfter.indexOf('Mowisz: w ArkSylab dialekt gnom: slychac mnie dobrze', idxRaw + 1);
-    assert.ok(idxRaw !== -1 && idxDec > idxRaw, 'on: surowa linia przed odkodowana: ' + divs.join(' | '));
-    assert.ok(out.length !== before || true);
+    let divs = [...h.window.document.querySelectorAll('#main_out .output_msg')].map((d) => d.textContent);
+    let joined = divs.join('\n');
+    const idxRaw = joined.indexOf(rawLine.slice(0, 30));
+    const idxDec = joined.indexOf('Mowisz: w ArkSylab dialekt gnom: slychac mnie dobrze', idxRaw + 1);
+    assert.ok(joined.includes(enc.wire), 'domyslne on: surowe sylaby widoczne na ekranie');
+    assert.ok(idxRaw !== -1 && idxDec > idxRaw, 'domyslne on: surowa linia przed odkodowana: ' + divs.join(' | '));
 
     h.typeInput('/arksylab echo off');
     h.sendMsgs('comm', `${rawLine}\n`);
-    const tailDivs = [...h.window.document.querySelectorAll('#main_out .output_msg')].slice(-1).map((d) => d.textContent).join('');
-    assert.ok(!tailDivs.includes(enc.wire), 'po echo off kolejna wypowiedz znów bez surowych sylab w ostatniej linii: ' + tailDivs);
+    divs = [...h.window.document.querySelectorAll('#main_out .output_msg')].map((d) => d.textContent);
+    const tailDivs = divs.slice(-1).join('');
+    assert.ok(!tailDivs.includes(enc.wire), 'po echo off kolejna wypowiedz bez surowych sylab w ostatniej linii: ' + tailDivs);
+    assert.ok(h.outText().slice(r1).includes('w ArkSylab dialekt gnom: slychac mnie dobrze'), 'off: rozkodowana linia widoczna');
+
+    h.typeInput('/arksylab echo on');
+    h.sendMsgs('comm', `${rawLine}\n`);
+    const tailAfterOn = [...h.window.document.querySelectorAll('#main_out .output_msg')].slice(-3).map((d) => d.textContent).join('\n');
+    assert.ok(tailAfterOn.includes(enc.wire) && tailAfterOn.includes('slychac mnie dobrze'), 'ponowne echo on przywraca pare linii');
   } finally {
     handle.destroy();
     h.dom.window.close();

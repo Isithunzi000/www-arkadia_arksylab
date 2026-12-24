@@ -5,7 +5,7 @@ Kamuflaż mowy w sylaby dla oficjalnego klienta WWW w grze Arkadia. Wtyczka zami
 - `as` — tryb otwarty: kamuflaż bez hasła. Odczyta go każdy, kto ma wtyczkę.
 - `ash` — tryb z hasłem: szyfrowany. Odczyta go tylko osoba ze wspólnym hasłem.
 
-Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.7**.
+Osoby bez wtyczki widzą w grze same sylaby przy obu trybach. Ustawienia są zapisywane osobno dla każdej postaci. Wersja: **1.0.8**.
 
 ## Instalacja (Chrome)
 
@@ -75,7 +75,7 @@ Pełna pomoc z grą jest też pod `/arksylab pomoc`.
 
 - **Dialekt:** ręcznie `czlowiek`, `elf`, `polelf`, `ogr`, `gnom`, `krasnolud`, `halfling`, `mutant`. `auto` dobiera dialekt do rasy postaci (gdy rasa nieznana — na razie `czlowiek` i komunikat). Ręczny wybór wygrywa z `auto`.
 - **Kolory:** domyślne `#35c4ff` (otwarty) i `#b48cff` (hasłowy). Okno „ArkSylab — kolory” otwierasz komendą `/arksylab kolory`. Poprawny kod `#rrggbb` zapisuje się od razu; jest podgląd.
-- **Podgląd echa (`echo`):** `off` (domyślnie) daje jedną linię odkodowaną. `echo on` daje dwie: surową z sylabami i pod nią odkodowaną. Niedekodowane linie są zawsze raz. Własne odbitki wymagają serwerowego `echo +` (ustawienie go nie zmienia).
+- **Podgląd echa (`echo`):** `on` (domyślnie) daje dwie linie: surową z sylabami i pod nią odkodowaną. `echo off` daje jedną rozkodowaną, a samo `echo` pokazuje stan bez przełączania. Niedekodowane linie są zawsze raz. Własne odbitki wymagają serwerowego `echo +` (ustawienie go nie zmienia).
 - **Szerokość ekranu:** inna niż 0 łamie sylaby i psuje odczyt. `auto` ustawia raz na sesję `opcje szerokosc 0`, zapisując poprzednią. `szerokosc reset` ją przywraca i wyłącza zarządzanie. Ręcznych zmian nie cofa, tylko ostrzega.
 - **Bez zapytań w tle i ukrywania:** wtyczka nigdy sama nie pyta gry o odmiany i nie chowa linii na ekranie — ani na lokacji, ani przy wysyłce. Jeśli sam wpiszesz ręcznie w grze `odmien` (np. dla długich słów rozpoznawanych spoza opisu z pokoju), zapamięta pełną tabelę w pamięci do odświeżenia strony lub zmiany postaci. Twoje ręczne `odmien` widać w całości.
 

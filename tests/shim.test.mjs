@@ -214,7 +214,7 @@ test('shim montuje sie bez bledu, podwojne uruchomienie nie dubluje hookow, dzia
   const h = makeHost({ stubTimers: true });
   const s1 = loadShim(h);
   assert.ok(s1 && typeof s1.sendQuiet === 'function');
-  assert.equal(s1.version(), '1.0.7');
+  assert.equal(s1.version(), '1.0.8');
   const wrapped = h.window.Input.process_input;
   h.window.eval(shimSrc);
   assert.equal(h.window.Input.process_input, wrapped, 'drugi eval nie podmienia wrappera drugi raz');

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "arkadia_arksylab",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Sylabowy kamuflaż mowy w oficjalnym kliencie WWW: tryb otwarty i z hasłem (alias /arksylab pomoc)",
   "browser_specific_settings": {
     "gecko": {

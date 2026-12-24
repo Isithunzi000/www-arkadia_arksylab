@@ -1,9 +1,9 @@
-// arkadia_arksylab v1.0.7 | 23-12-2026
+// arkadia_arksylab v1.0.8 | 24-12-2026
 (function () {
   'use strict';
 
-  var EXT_VERSION = '1.0.7';
-  var EXT_DATE    = '23-12-2026';
+  var EXT_VERSION = '1.0.8';
+  var EXT_DATE    = '24-12-2026';
 
   var win = window;
   if (win.__arksylab_shim_loaded__) return;
